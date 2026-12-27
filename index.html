@@ -251,7 +251,7 @@
         </div>
         <div class="flex justify-between text-[11px] text-zinc-300">
           <span id="medkitText">Medkits: 1</span>
-          <span id="levelText">Lv. 1 · EXP 0/0</span>
+          <span id="levelText">Lv. 1 · EXP 0/100</span>
           <span id="modeBadge">NORMAL</span>
         </div>
       </div>
@@ -326,6 +326,39 @@
         <button id="startBtn" class="btn btn-primary flex-1">Enter Lab</button>
         <button id="achievementsBtn" class="btn btn-secondary">Achievements</button>
       </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <div id="accountStatus" class="text-xs text-zinc-400">Guest (not signed in)</div>
+        <div class="flex gap-2">
+          <button id="signInBtn" class="btn btn-secondary py-1.5 px-3 text-xs">Sign In</button>
+          <button id="logInBtn" class="btn btn-secondary py-1.5 px-3 text-xs">Log In</button>
+          <button id="logOutBtn" class="btn btn-secondary py-1.5 px-3 text-xs hidden">Log Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Modal -->
+  <div id="authOverlay" class="overlay hidden">
+    <div class="panel max-w-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="authTitle" class="text-xl font-black">Sign In</h2>
+        <button id="closeAuthBtn" class="btn btn-secondary py-1 px-2.5 text-xs">Close</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="authUsername" class="block text-xs font-bold text-zinc-300 mb-1">Username</label>
+          <input id="authUsername" type="text" autocomplete="username" placeholder="Enter username"
+            class="w-full rounded-lg bg-white/5 border border-white/15 px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label for="authPassword" class="block text-xs font-bold text-zinc-300 mb-1">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter password"
+            class="w-full rounded-lg bg-white/5 border border-white/15 px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+        </div>
+        <div id="authError" class="text-xs text-rose-400 font-semibold hidden"></div>
+        <button id="authSubmitBtn" class="btn btn-primary w-full">Create Account</button>
+      </div>
     </div>
   </div>
 
@@ -335,7 +368,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-2xl font-black">Achievements</h2>
-          <div id="achievementsSummary" class="text-xs text-zinc-400 mt-0.5">0 / 10 Unlocked</div>
+          <div id="achievementsSummary" class="text-xs text-zinc-400 mt-0.5">0 / 15 Unlocked</div>
         </div>
         <button id="closeAchievementsBtn" class="btn btn-secondary py-1.5 px-3 text-sm">Close</button>
       </div>
@@ -406,6 +439,18 @@
       const modeHardBtn = document.getElementById('modeHardBtn');
       const startBtn = document.getElementById('startBtn');
       const achievementsBtn = document.getElementById('achievementsBtn');
+      const accountStatus = document.getElementById('accountStatus');
+      const signInBtn = document.getElementById('signInBtn');
+      const logInBtn = document.getElementById('logInBtn');
+      const logOutBtn = document.getElementById('logOutBtn');
+
+      const authOverlay = document.getElementById('authOverlay');
+      const authTitle = document.getElementById('authTitle');
+      const closeAuthBtn = document.getElementById('closeAuthBtn');
+      const authUsername = document.getElementById('authUsername');
+      const authPassword = document.getElementById('authPassword');
+      const authError = document.getElementById('authError');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
 
       const achievementsOverlay = document.getElementById('achievementsOverlay');
       const achievementsList = document.getElementById('achievementsList');
@@ -425,31 +470,154 @@
       const touchSpray = document.getElementById('touchSpray');
       const touchMedkit = document.getElementById('touchMedkit');
 
-      // --- Achievements ---
+      // --- Achievements & Account Persistence ---
       const ACH_KEY = 'tom_spider_platformer_ach_v1';
+      const ACCOUNTS_KEY = 'tom_spider_accounts_shared';
+      const SESSION_KEY = 'tom_spider_current_user_shared';
+      const LEGACY_ACCOUNTS_KEYS = ['tom_spider_accounts_v1'];
+      const LEGACY_SESSION_KEYS = ['tom_spider_current_user_v1'];
+      let currentUser = null;
+      let authMode = 'signin';
+
+      function loadAccounts() {
+        try {
+          const current = localStorage.getItem(ACCOUNTS_KEY);
+          if (current) return JSON.parse(current) || {};
+
+          // Migrate accounts from previous game versions if present.
+          for (const legacyKey of LEGACY_ACCOUNTS_KEYS) {
+            const rawLegacy = localStorage.getItem(legacyKey);
+            if (rawLegacy) {
+              const parsed = JSON.parse(rawLegacy) || {};
+              localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(parsed));
+              return parsed;
+            }
+          }
+          return {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveAccounts(accounts) {
+        try {
+          const serialized = JSON.stringify(accounts);
+          localStorage.setItem(ACCOUNTS_KEY, serialized);
+          for (const legacyKey of LEGACY_ACCOUNTS_KEYS) {
+            localStorage.setItem(legacyKey, serialized);
+          }
+        } catch (_) {}
+      }
+
+      function loadSessionUser() {
+        try {
+          const current = localStorage.getItem(SESSION_KEY);
+          if (current) return current;
+          for (const legacyKey of LEGACY_SESSION_KEYS) {
+            const legacyUser = localStorage.getItem(legacyKey);
+            if (legacyUser) {
+              localStorage.setItem(SESSION_KEY, legacyUser);
+              return legacyUser;
+            }
+          }
+          return null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveSessionUser(user) {
+        try {
+          if (user) {
+            localStorage.setItem(SESSION_KEY, user);
+            for (const legacyKey of LEGACY_SESSION_KEYS) {
+              localStorage.setItem(legacyKey, user);
+            }
+          } else {
+            localStorage.removeItem(SESSION_KEY);
+            for (const legacyKey of LEGACY_SESSION_KEYS) {
+              localStorage.removeItem(legacyKey);
+            }
+          }
+        } catch (_) {}
+      }
+
+      function updateAccountUI() {
+        if (currentUser) {
+          accountStatus.textContent = `Signed in as ${currentUser}`;
+          accountStatus.classList.remove('text-zinc-400');
+          accountStatus.classList.add('text-emerald-300', 'font-bold');
+          signInBtn.classList.add('hidden');
+          logInBtn.classList.add('hidden');
+          logOutBtn.classList.remove('hidden');
+        } else {
+          accountStatus.textContent = 'Guest (not signed in)';
+          accountStatus.classList.add('text-zinc-400');
+          accountStatus.classList.remove('text-emerald-300', 'font-bold');
+          signInBtn.classList.remove('hidden');
+          logInBtn.classList.remove('hidden');
+          logOutBtn.classList.add('hidden');
+        }
+      }
+
+      function openAuthModal(mode) {
+        authMode = mode;
+        authError.classList.add('hidden');
+        authUsername.value = '';
+        authPassword.value = '';
+        if (mode === 'signin') {
+          authTitle.textContent = 'Sign In (Create Account)';
+          authSubmitBtn.textContent = 'Create Account';
+        } else {
+          authTitle.textContent = 'Log In';
+          authSubmitBtn.textContent = 'Log In';
+        }
+        authOverlay.classList.remove('hidden');
+        authUsername.focus();
+      }
+
       const ACH_DEFS = [
         { id: 'gg', name: 'GG!', stars: 1, desc: 'beat the game' },
         { id: 'are_you_here', name: 'are you... here?', stars: 2, desc: 'stand still for 1 minute without dying' },
-        { id: 'guess_works', name: 'I Guess That Works.', stars: 2, desc: 'beat the game in easy mode with cheat mode activated' },
+        { id: 'guess_works', name: 'I Guess That Works.', stars: 2, desc: 'beat the game in normal mode with cheat mode activated' },
+        { id: 'newbie', name: 'newbie', stars: 2, desc: 'die to the little spider (that spawn after the red webs attack)' },
         { id: 'gg_hard', name: 'GG! electric boogalo', stars: 3, desc: 'beat the game in hard mode' },
         { id: 'last_breath', name: 'Last Breath', stars: 3, desc: 'get to 1 hp and use a medkit' },
         { id: 'cheater', name: 'CHEATER!', stars: 3, desc: 'activate cheat mode' },
         { id: 'not_so_hard', name: 'Not So Hard Now.', stars: 3, desc: 'beat the game in hard mode with cheat mode activated' },
         { id: 'special_gui', name: 'Special Gui Achievement', stars: 4, desc: 'survive 67 seconds without taking or dealing any damage while the boss is at 67 hp' },
         { id: 'level_10', name: 'Maxed Out', stars: 4, desc: 'reach level 10' },
+        { id: 'full_recovery', name: 'full recovery', stars: 4, desc: 'beat the game after being on 1hp atleast once' },
         { id: 'special_gui_hard', name: 'Special Gui... Wait Again?', stars: 5, desc: 'survive 67 seconds without taking or dealing any damage while the boss is at 67 hp, in hard mode' },
+        { id: 'truly_last_breath', name: 'truly the last breath', stars: 5, desc: 'beat the game with 1hp' },
         { id: 'secret_ending', name: 'Secret Ending', stars: 6, purple: true, desc: '???' },
         { id: 'super_secret_ending', name: 'Super Secret Ending', stars: 7, purple: true, desc: '???' }
       ];
 
       let unlocked = [];
       try {
-        const raw = localStorage.getItem(ACH_KEY);
-        if (raw) unlocked = JSON.parse(raw) || [];
+        const savedUser = loadSessionUser();
+        const accounts = loadAccounts();
+        if (savedUser && accounts[savedUser]) {
+          currentUser = savedUser;
+          unlocked = Array.isArray(accounts[savedUser].unlocked) ? [...accounts[savedUser].unlocked] : [];
+        } else {
+          const raw = localStorage.getItem(ACH_KEY);
+          if (raw) unlocked = JSON.parse(raw) || [];
+        }
       } catch (_) {}
 
       function saveUnlocked() {
-        try { localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); } catch (_) {}
+        try {
+          if (currentUser) {
+            const accounts = loadAccounts();
+            if (accounts[currentUser]) {
+              accounts[currentUser].unlocked = [...unlocked];
+              saveAccounts(accounts);
+            }
+          }
+          localStorage.setItem(ACH_KEY, JSON.stringify(unlocked));
+        } catch (_) {}
       }
 
       function showToast(def) {
@@ -497,7 +665,7 @@
         }).join('');
       }
 
-      // --- Web Audio (DOOM Synth, Quiet Spray, Yippee, Pulse) ---
+      // --- Web Audio ---
       let audioCtx = null;
       let musicTimer = null;
       let musicStep = 0;
@@ -670,6 +838,7 @@
         hardMode: false,
         diabolicalMode: false,
         cheatActive: false,
+        cheatUsedThisRun: false,
         cutsceneCheatPressed: false,
         secretEndingArmed: false,
         secretTriggered: false,
@@ -695,6 +864,8 @@
         cutsceneLockIndex: -1,
         cutsceneLockTimer: 0,
         cutsceneFlickerClock: 0,
+        jumpHeld: false,
+        wasAtOneHp: false,
         level: 1,
         exp: 0,
         bonusDamage: 0,
@@ -909,7 +1080,9 @@
           return;
         }
         if (state.phase === 'fight') {
+          if (state.diabolicalMode) return;
           state.cheatActive = true;
+          state.cheatUsedThisRun = true;
           cheatBanner.classList.remove('hidden');
           unlockAchievement('cheater');
           rescheduleMusic();
@@ -948,10 +1121,11 @@
         syncHud();
       }
 
-      function damagePlayer(amount) {
+      function damagePlayer(amount, source = 'boss') {
         if (state.phase !== 'fight' || state.levelUpPending || player.invuln > 0) return;
         const mult = state.diabolicalMode ? 1.5 : 1;
         player.hp = Math.max(0, player.hp - amount * mult);
+        if (Math.ceil(player.hp) === 1) state.wasAtOneHp = true;
         player.invuln = 0.65;
         state.noDamageTimer = 0;
         state.regenTickTimer = 0;
@@ -962,7 +1136,10 @@
         syncHud();
 
         if (player.hp <= 0) {
+          if (source === 'little_spider') unlockAchievement('newbie');
           state.phase = 'lose';
+          state.cheatActive = false;
+          if (cheatBanner) cheatBanner.classList.add('hidden');
           setMusic(false);
           hud.classList.add('hidden');
           touchControls.classList.add('hidden');
@@ -1037,6 +1214,17 @@
         state.endSecretActive = false;
         state.endSecretTimer = 0;
         state.endSecretSoundTimer = 0;
+        endSubtitle.classList.remove('hidden');
+        lobbyBtn.classList.remove('hidden');
+        endAchievementsBtn.classList.remove('hidden');
+        if (state.phase === 'win' && !state.secretTriggered) {
+          endTitle.textContent = 'you win!';
+          endTitle.classList.remove('secret-flicker', 'text-xl', 'sm:text-2xl', 'leading-relaxed');
+          endTitle.classList.add('text-4xl');
+        }
+      }
+
+      function resetRunUpgrades() {
         state.level = 1;
         state.exp = 0;
         state.bonusDamage = 0;
@@ -1048,18 +1236,12 @@
         state.freeCheatActive = false;
         state.levelUpPending = false;
         levelUpOverlay.classList.add('hidden');
-        endSubtitle.classList.remove('hidden');
-        lobbyBtn.classList.remove('hidden');
-        endAchievementsBtn.classList.remove('hidden');
-        if (state.phase === 'win' && !state.secretTriggered) {
-          endTitle.textContent = 'you win!';
-          endTitle.classList.remove('secret-flicker', 'text-xl', 'sm:text-2xl', 'leading-relaxed');
-          endTitle.classList.add('text-4xl');
-        }
       }
 
       function startVictory() {
         state.phase = 'win_fade';
+        state.cheatActive = false;
+        if (cheatBanner) cheatBanner.classList.add('hidden');
         setMusic(false);
         hud.classList.add('hidden');
         touchControls.classList.add('hidden');
@@ -1082,6 +1264,8 @@
       function resetFight(diabolical = false) {
         state.diabolicalMode = diabolical;
         state.cheatActive = false;
+        state.cheatUsedThisRun = false;
+        state.wasAtOneHp = false;
         state.elapsed = 0;
         state.stillTimer = 0;
         state.noDamageTimer = 0;
@@ -1089,8 +1273,11 @@
         state.specialGuiTimer = 0;
         state.lastDamageActionTime = 0;
         state.shake = 0;
+        state.jumpHeld = false;
+        resetRunUpgrades();
         if (cheatBanner) cheatBanner.classList.add('hidden');
         if (winWhiteFade) winWhiteFade.style.opacity = '0';
+        endAchievementsBtn.textContent = 'Achievements';
 
         player.x = 420;
         player.y = FLOOR_Y - player.h;
@@ -1131,6 +1318,10 @@
 
       function beginFight(diabolical = false) {
         resetFight(diabolical);
+        if (diabolical) {
+          state.cheatActive = false;
+          if (cheatBanner) cheatBanner.classList.add('hidden');
+        }
         state.phase = 'fight';
         hud.classList.remove('hidden');
         if (state.mobileMode) touchControls.classList.remove('hidden');
@@ -1176,12 +1367,18 @@
         state.secretTriggered = false;
         state.secretEndingArmed = false;
         state.diabolicalMode = false;
+        state.cheatActive = false;
+        if (cheatBanner) cheatBanner.classList.add('hidden');
+        for (const k of Object.keys(keys)) delete keys[k];
+        pointer.down = false;
         state.phase = 'menu';
         setMusic(false);
         hud.classList.add('hidden');
         touchControls.classList.add('hidden');
         endOverlay.classList.add('hidden');
         winWhiteFade.style.opacity = '0';
+        endAchievementsBtn.textContent = 'Achievements';
+        resetRunUpgrades();
         resetEndIdleSecret();
         startOverlay.classList.remove('hidden');
         if (wasSecretTriggered) unlockAchievement('secret_ending');
@@ -1257,16 +1454,22 @@
             const wasDiabolical = state.diabolicalMode;
             state.secretEndingArmed = state.hardMode && state.cutsceneCheatPressed && !state.cheatActive;
             unlockAchievement('gg');
+            if (Math.ceil(player.hp) === 1) unlockAchievement('truly_last_breath');
+            if (state.wasAtOneHp) unlockAchievement('full_recovery');
             if (wasDiabolical) unlockAchievement('super_secret_ending');
             if (state.hardMode) {
               unlockAchievement('gg_hard');
-              if (state.cheatActive) unlockAchievement('not_so_hard');
-            } else if (state.cheatActive) {
+              if (state.cheatActive || state.cheatUsedThisRun) unlockAchievement('not_so_hard');
+            } else if (state.cheatActive || state.cheatUsedThisRun) {
               unlockAchievement('guess_works');
             }
             resetEndIdleSecret();
             if (wasDiabolical) {
-              endTitle.textContent = 'the answer is "d d a space a d space, twice" btw.';
+              if (state.hardMode) {
+                endTitle.textContent = 'the answer is "d d a space a d space, twice" btw.';
+              } else {
+                endTitle.textContent = 'now do it in hard..';
+              }
               endTitle.classList.remove('secret-flicker', 'text-4xl');
               endTitle.classList.add('text-2xl', 'sm:text-3xl', 'leading-snug');
               endSubtitle.textContent = 'DIABOLICAL tom spider? has been defeated.';
@@ -1484,21 +1687,21 @@
             boss.leapMarkers = [];
             state.shake = Math.max(state.shake, 16);
             if (Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2)) < 110 && player.y + player.h > FLOOR_Y - 40) {
-              damagePlayer(state.hardMode ? 32 : 24);
+              damagePlayer(state.hardMode ? 32 : 24, 'boss');
             }
           }
         }
 
         if (boss.leapState === 'none') {
           boss.vy += GRAVITY * dt;
-          boss.x += boss.vx * dt;
+          boss.x = Math.max(24, Math.min(WORLD_W - boss.w - 24, boss.x + boss.vx * dt));
           boss.y += boss.vy * dt;
           if (boss.y + boss.h >= FLOOR_Y) {
             boss.y = FLOOR_Y - boss.h;
             boss.vy = 0;
           }
           if (boss.stunTimer <= 0 && player.x < boss.x + boss.w && player.x + player.w > boss.x && player.y < boss.y + boss.h && player.y + player.h > boss.y) {
-            damagePlayer(state.hardMode ? 22 : 16);
+            damagePlayer(state.hardMode ? 22 : 16, 'boss');
           }
         }
 
@@ -1517,7 +1720,7 @@
           s.contactCooldown = Math.max(0, s.contactCooldown - dt);
           if (s.contactCooldown <= 0 && player.x < s.x + s.w && player.x + player.w > s.x && player.y < s.y + s.h && player.y + player.h > s.y) {
             s.contactCooldown = 0.8;
-            damagePlayer(state.hardMode ? 14 : 9);
+            damagePlayer(state.hardMode ? 14 : 9, 'little_spider');
           }
           if (s.hp <= 0) {
             if (s.dropsMedkit && !state.hardMode) {
@@ -1543,7 +1746,7 @@
         }
 
         // Special Gui achievements (67 HP, 67s no damage dealt/taken)
-        if (Math.ceil(boss.hp) === 67 && state.elapsed - state.lastDamageActionTime >= 0) {
+        if (Math.ceil(boss.hp) === 67 && state.noDamageTimer >= 0) {
           state.specialGuiTimer += dt;
           if (state.specialGuiTimer >= 67) {
             unlockAchievement('special_gui');
@@ -1609,7 +1812,7 @@
           w.life -= dt;
           if (w.life <= 0) { webs.splice(i, 1); continue; }
           if (Math.hypot(w.x - (player.x + player.w / 2), w.y - (player.y + player.h / 2)) < w.radius + 20) {
-            damagePlayer(w.damage);
+            damagePlayer(w.damage, 'web');
             webs.splice(i, 1);
           }
         }
@@ -1858,6 +2061,7 @@
         if (state.phase === 'fight' && (k === 'q' || k === 'e')) useMedkit();
       });
       window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+      window.addEventListener('blur', () => { for (const k of Object.keys(keys)) delete keys[k]; pointer.down = false; });
 
       canvas.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
       canvas.addEventListener('pointerdown', (e) => {
@@ -1907,9 +2111,13 @@
 
       function startCutscene() {
         state.diabolicalMode = false;
+        state.cheatActive = false;
+        if (cheatBanner) cheatBanner.classList.add('hidden');
         state.cutsceneCheatPressed = false;
         state.secretEndingArmed = false;
         state.secretTriggered = false;
+        state.cheatSeq = [];
+        resetRunUpgrades();
         state.cutsceneIndex = 0;
         state.cutsceneLockIndex = Math.floor(Math.random() * CUTSCENE_LINES.length);
         state.cutsceneLockTimer = 3;
@@ -1955,6 +2163,64 @@
       });
       closeAchievementsBtn.addEventListener('click', () => { achievementsOverlay.classList.add('hidden'); });
 
+      signInBtn.addEventListener('click', () => openAuthModal('signin'));
+      logInBtn.addEventListener('click', () => openAuthModal('login'));
+      logOutBtn.addEventListener('click', () => {
+        currentUser = null;
+        saveSessionUser(null);
+        unlocked = [];
+        try { localStorage.removeItem(ACH_KEY); } catch (_) {}
+        updateAccountUI();
+        renderAchievements();
+      });
+      closeAuthBtn.addEventListener('click', () => { authOverlay.classList.add('hidden'); });
+
+      authSubmitBtn.addEventListener('click', () => {
+        const user = authUsername.value.trim();
+        const pass = authPassword.value;
+        authError.classList.add('hidden');
+
+        if (!user || !pass) {
+          authError.textContent = 'Please enter both a username and password.';
+          authError.classList.remove('hidden');
+          return;
+        }
+
+        const accounts = loadAccounts();
+        if (authMode === 'signin') {
+          if (accounts[user]) {
+            authError.textContent = 'Username already exists. Try Log In instead.';
+            authError.classList.remove('hidden');
+            return;
+          }
+          accounts[user] = { password: pass, unlocked: [] };
+          saveAccounts(accounts);
+          currentUser = user;
+          unlocked = [];
+          saveSessionUser(user);
+          try {
+            localStorage.setItem(ACH_KEY, JSON.stringify(unlocked));
+          } catch (_) {}
+        } else {
+          if (!accounts[user] || accounts[user].password !== pass) {
+            authError.textContent = 'Invalid username or password.';
+            authError.classList.remove('hidden');
+            return;
+          }
+          currentUser = user;
+          unlocked = Array.isArray(accounts[user].unlocked) ? [...accounts[user].unlocked] : [];
+          saveSessionUser(user);
+          try {
+            localStorage.setItem(ACH_KEY, JSON.stringify(unlocked));
+          } catch (_) {}
+        }
+
+        authOverlay.classList.add('hidden');
+        updateAccountUI();
+        renderAchievements();
+      });
+
+      updateAccountUI();
       renderAchievements();
     })();
   </script>
