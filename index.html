@@ -38,7 +38,7 @@
     .hidden { display: none !important; }
     .panel {
       width: 100%;
-      max-width: 580px;
+      max-width: 600px;
       background: rgba(16, 18, 26, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 1rem;
@@ -146,7 +146,7 @@
       flex-direction: column;
       gap: 0.55rem;
       pointer-events: none;
-      max-width: min(90vw, 340px);
+      max-width: min(90vw, 350px);
     }
     .toast {
       background: rgba(16, 17, 26, 0.96);
@@ -154,6 +154,9 @@
       border-radius: 0.75rem;
       padding: 0.72rem 0.95rem;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .toast.warning {
+      border-color: rgba(244, 63, 94, 0.8);
     }
     .ach-item {
       display: flex;
@@ -238,7 +241,7 @@
     </div>
 
     <div class="flex flex-wrap items-end justify-between gap-3">
-      <div class="w-56 sm:w-64 space-y-1.5 bg-black/60 p-3 rounded-xl border border-white/10">
+      <div class="w-60 sm:w-72 space-y-1.5 bg-black/60 p-3 rounded-xl border border-white/10">
         <div class="flex justify-between text-xs font-bold">
           <span>HP</span>
           <span id="playerHpText">100 / 100</span>
@@ -253,6 +256,9 @@
           <span id="medkitText">Medkits: 1</span>
           <span id="levelText">Lv. 1 · EXP 0/100</span>
           <span id="modeBadge">NORMAL</span>
+        </div>
+        <div id="endlessStatsText" class="hidden text-[11px] text-amber-300 font-bold">
+          Loop 1 · Total Dmg: 0
         </div>
       </div>
 
@@ -286,10 +292,10 @@
 
   <!-- Start Screen -->
   <div id="startOverlay" class="overlay">
-    <div class="panel space-y-5">
+    <div class="panel space-y-4">
       <div>
         <div class="text-xs uppercase tracking-widest text-rose-400 font-bold">Lab Platformer Bossfight</div>
-        <h1 class="text-3xl font-black tracking-tight mt-1">tom spider?</h1>
+        <h1 class="text-3xl font-black tracking-tight mt-0.5">tom spider?</h1>
         <p class="text-sm text-zinc-300 mt-1">Anti-spider spray (25 DPS). Platforms around the lab. Don't let him catch you.</p>
       </div>
 
@@ -304,65 +310,91 @@
         </button>
       </div>
 
-      <div id="pcKeybindBox" class="bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 flex items-center justify-between gap-3">
-        <div>
-          <span class="font-bold text-white">Keybinds:</span> A/D Move · Space Jump · Left Click Spray · Q/E Medkit
-        </div>
-        <button id="proceedPcBtn" class="btn btn-primary py-1.5 px-3 text-xs">Proceed</button>
+      <div id="pcKeybindBox" class="bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-zinc-200">
+        <span class="font-bold text-white">Keybinds:</span> A/D Move · Space Jump · Left Click Spray · Q/E Medkit
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
+      <div class="grid grid-cols-3 gap-2.5">
         <button id="modeNormalBtn" class="btn btn-secondary mode-btn selected text-left">
-          <div class="text-sm font-black">Normal Mode</div>
-          <div class="text-xs text-zinc-300 font-normal">2000 HP · 1 Medkit · Regen</div>
+          <div class="text-sm font-black">Normal</div>
+          <div class="text-[11px] text-zinc-300 font-normal">2000 HP · start with 1 medkit + regen</div>
         </button>
         <button id="modeHardBtn" class="btn btn-secondary mode-btn text-left">
-          <div class="text-sm font-black">Hard Mode</div>
-          <div class="text-xs text-zinc-300 font-normal">3000 HP · No Medkits · Enrage @ 1000</div>
+          <div class="text-sm font-black">Hard</div>
+          <div class="text-[11px] text-zinc-300 font-normal">3000 HP · no medkits + no regen</div>
         </button>
-        <button id="modeEndlessBtn" class="btn btn-secondary mode-btn text-left col-span-2">
-          <div class="text-sm font-black">Endless Mode</div>
-          <div class="text-xs text-zinc-300 font-normal">Infinite Levels · Boss Respawns · No Cheats · Leaderboard Damage</div>
+        <button id="modeEndlessBtn" class="btn btn-secondary mode-btn text-left">
+          <div class="text-sm font-black text-amber-300">Endless</div>
+          <div class="text-[11px] text-zinc-300 font-normal">Infinite HP &amp; Lv · No Cheat</div>
         </button>
       </div>
 
-      <div class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap gap-2.5">
         <button id="startBtn" class="btn btn-primary flex-1">Enter Lab</button>
-        <button id="achievementsBtn" class="btn btn-secondary">Achievements</button>
         <button id="leaderboardBtn" class="btn btn-secondary">Leaderboard</button>
+        <button id="achievementsBtn" class="btn btn-secondary">Achievements</button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-        <div id="accountStatus" class="text-xs text-zinc-400">Guest (not signed in)</div>
-        <div class="flex gap-2">
-          <button id="signInBtn" class="btn btn-secondary py-1.5 px-3 text-xs">Sign In</button>
-          <button id="logInBtn" class="btn btn-secondary py-1.5 px-3 text-xs">Log In</button>
-          <button id="logOutBtn" class="btn btn-secondary py-1.5 px-3 text-xs hidden">Log Out</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+        <div id="accountBadge" class="text-xs font-bold text-zinc-300 bg-white/5 border border-white/10 px-2.5 py-1 rounded-lg">
+          Guest
+        </div>
+        <div class="flex gap-1.5">
+          <button id="openSignInBtn" class="btn btn-secondary py-1 px-2.5 text-xs">Sign In</button>
+          <button id="openLogInBtn" class="btn btn-secondary py-1 px-2.5 text-xs">Log In</button>
+          <button id="logoutBtn" class="btn btn-secondary py-1 px-2.5 text-xs hidden">Log Out</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Account Modal -->
+  <!-- Auth Modal -->
   <div id="authOverlay" class="overlay hidden">
-    <div class="panel max-w-sm space-y-4">
+    <div class="panel max-w-md space-y-4">
       <div class="flex items-center justify-between">
-        <h2 id="authTitle" class="text-xl font-black">Sign In</h2>
-        <button id="closeAuthBtn" class="btn btn-secondary py-1 px-2.5 text-xs">Close</button>
+        <div>
+          <div class="text-xs uppercase tracking-widest text-rose-400 font-bold">Account</div>
+          <h2 id="authTitle" class="text-2xl font-black mt-0.5">Sign In</h2>
+        </div>
+        <button id="closeAuthBtn" class="btn btn-secondary py-1.5 px-3 text-sm">Close</button>
       </div>
       <div class="space-y-3">
         <div>
-          <label for="authUsername" class="block text-xs font-bold text-zinc-300 mb-1">Username</label>
-          <input id="authUsername" type="text" autocomplete="username" placeholder="Enter username"
-            class="w-full rounded-lg bg-white/5 border border-white/15 px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+          <label class="block text-xs font-bold text-zinc-300 mb-1" for="authUsername">Username</label>
+          <input id="authUsername" type="text" autocomplete="username" class="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-sm text-white outline-none focus:border-rose-400" placeholder="Enter username" />
         </div>
         <div>
-          <label for="authPassword" class="block text-xs font-bold text-zinc-300 mb-1">Password</label>
-          <input id="authPassword" type="password" autocomplete="current-password" placeholder="Enter password"
-            class="w-full rounded-lg bg-white/5 border border-white/15 px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+          <label class="block text-xs font-bold text-zinc-300 mb-1" for="authPassword">Password</label>
+          <input id="authPassword" type="password" autocomplete="current-password" class="w-full rounded-lg bg-black/50 border border-white/15 px-3 py-2 text-sm text-white outline-none focus:border-rose-400" placeholder="Enter password" />
         </div>
-        <div id="authError" class="text-xs text-rose-400 font-semibold hidden"></div>
+        <div id="authError" class="text-xs font-bold text-rose-400 hidden"></div>
         <button id="authSubmitBtn" class="btn btn-primary w-full">Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard Modal -->
+  <div id="leaderboardOverlay" class="overlay hidden">
+    <div class="panel max-h-[85vh] flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-black">Endless Leaderboard</h2>
+          <div class="text-xs text-zinc-400 mt-0.5">Global rankings for alexandrefjacinto-droid.github.io/tom-spider</div>
+        </div>
+        <button id="closeLeaderboardBtn" class="btn btn-secondary py-1.5 px-3 text-sm">Close</button>
+      </div>
+      <div class="overflow-y-auto">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-white/15 text-xs uppercase text-zinc-400">
+              <th class="py-2 pr-2 text-left">Rank</th>
+              <th class="py-2 px-2 text-left">Account</th>
+              <th class="py-2 px-2 text-right">Damage</th>
+              <th class="py-2 pl-2 text-right">Level</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody" class="divide-y divide-white/10"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -378,32 +410,6 @@
         <button id="closeAchievementsBtn" class="btn btn-secondary py-1.5 px-3 text-sm">Close</button>
       </div>
       <ul id="achievementsList" class="space-y-2 overflow-y-auto pr-1"></ul>
-    </div>
-  </div>
-
-  <!-- Leaderboard Modal -->
-  <div id="leaderboardOverlay" class="overlay hidden">
-    <div class="panel max-h-[85vh] flex flex-col gap-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-2xl font-black">Global Leaderboard</h2>
-          <div class="text-xs text-zinc-400 mt-0.5">Endless Mode · Ranked by Total Damage Dealt</div>
-        </div>
-        <button id="closeLeaderboardBtn" class="btn btn-secondary py-1.5 px-3 text-sm">Close</button>
-      </div>
-      <div class="overflow-y-auto pr-1">
-        <table class="w-full text-left text-sm border-collapse">
-          <thead>
-            <tr class="text-[11px] uppercase tracking-wider text-zinc-400 border-b border-white/10">
-              <th class="py-2 pr-2">Rank</th>
-              <th class="py-2 px-2">Account</th>
-              <th class="py-2 px-2 text-right">Damage</th>
-              <th class="py-2 pl-2 text-right">Level</th>
-            </tr>
-          </thead>
-          <tbody id="leaderboardBody" class="divide-y divide-white/10"></tbody>
-        </table>
-      </div>
     </div>
   </div>
 
@@ -447,6 +453,7 @@
       const pcHintBadge = document.getElementById('pcHintBadge');
       const expBar = document.getElementById('expBar');
       const levelText = document.getElementById('levelText');
+      const endlessStatsText = document.getElementById('endlessStatsText');
       const levelUpOverlay = document.getElementById('levelUpOverlay');
       const levelUpTitle = document.getElementById('levelUpTitle');
       const upgradeChoices = document.getElementById('upgradeChoices');
@@ -462,37 +469,36 @@
       const toastContainer = document.getElementById('toastContainer');
 
       const startOverlay = document.getElementById('startOverlay');
+      const accountBadge = document.getElementById('accountBadge');
+      const openSignInBtn = document.getElementById('openSignInBtn');
+      const openLogInBtn = document.getElementById('openLogInBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
       const pickPcBtn = document.getElementById('pickPcBtn');
       const pickMobileBtn = document.getElementById('pickMobileBtn');
       const pcKeybindBox = document.getElementById('pcKeybindBox');
-      const proceedPcBtn = document.getElementById('proceedPcBtn');
       const modeNormalBtn = document.getElementById('modeNormalBtn');
       const modeHardBtn = document.getElementById('modeHardBtn');
       const modeEndlessBtn = document.getElementById('modeEndlessBtn');
       const startBtn = document.getElementById('startBtn');
-      const achievementsBtn = document.getElementById('achievementsBtn');
       const leaderboardBtn = document.getElementById('leaderboardBtn');
-      const accountStatus = document.getElementById('accountStatus');
-      const signInBtn = document.getElementById('signInBtn');
-      const logInBtn = document.getElementById('logInBtn');
-      const logOutBtn = document.getElementById('logOutBtn');
+      const achievementsBtn = document.getElementById('achievementsBtn');
 
       const authOverlay = document.getElementById('authOverlay');
       const authTitle = document.getElementById('authTitle');
-      const closeAuthBtn = document.getElementById('closeAuthBtn');
       const authUsername = document.getElementById('authUsername');
       const authPassword = document.getElementById('authPassword');
       const authError = document.getElementById('authError');
       const authSubmitBtn = document.getElementById('authSubmitBtn');
+      const closeAuthBtn = document.getElementById('closeAuthBtn');
+
+      const leaderboardOverlay = document.getElementById('leaderboardOverlay');
+      const leaderboardBody = document.getElementById('leaderboardBody');
+      const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
 
       const achievementsOverlay = document.getElementById('achievementsOverlay');
       const achievementsList = document.getElementById('achievementsList');
       const achievementsSummary = document.getElementById('achievementsSummary');
       const closeAchievementsBtn = document.getElementById('closeAchievementsBtn');
-
-      const leaderboardOverlay = document.getElementById('leaderboardOverlay');
-      const leaderboardBody = document.getElementById('leaderboardBody');
-      const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
 
       const endOverlay = document.getElementById('endOverlay');
       const endTitle = document.getElementById('endTitle');
@@ -507,33 +513,75 @@
       const touchSpray = document.getElementById('touchSpray');
       const touchMedkit = document.getElementById('touchMedkit');
 
-      // --- Achievements & Account Persistence ---
+      // --- Storage & Global Persistence ---
       const ACH_KEY = 'tom_spider_platformer_ach_v1';
+      const ACCOUNTS_KEY = 'tom_spider_accounts_shared';
+      const SESSION_KEY = 'tom_spider_current_user_shared';
+      const LEADERBOARD_KEY = 'tom_spider_endless_leaderboard_shared';
+      const LEGACY_ACCOUNTS_KEYS = ['tom_spider_accounts_v1'];
+      const LEGACY_SESSION_KEYS = ['tom_spider_current_user_v1'];
+      const GLOBAL_NS = 'alexandrefjacinto-droid_github_io_tom_spider_v1';
+
       const ACH_DEFS = [
         { id: 'gg', name: 'GG!', stars: 1, desc: 'beat the game' },
-        { id: 'newbie', name: 'newbie', stars: 2, desc: 'die to the little spider (that spawn after the red webs attack)' },
+        { id: 'newbie', name: 'newbie', stars: 2, desc: 'die to the little spider (that spawns after the red webs attack)' },
         { id: 'are_you_here', name: 'are you... here?', stars: 2, desc: 'stand still for 1 minute without dying' },
         { id: 'guess_works', name: 'I Guess That Works.', stars: 2, desc: 'beat the game in normal mode with cheat mode activated' },
         { id: 'gg_hard', name: 'GG! electric boogalo', stars: 3, desc: 'beat the game in hard mode' },
         { id: 'last_breath', name: 'Last Breath', stars: 3, desc: 'get to 1 hp and use a medkit' },
         { id: 'cheater', name: 'CHEATER!', stars: 3, desc: 'activate cheat mode' },
         { id: 'not_so_hard', name: 'Not So Hard Now.', stars: 3, desc: 'beat the game in hard mode with cheat mode activated' },
+        { id: 'full_recovery', name: 'full recovery', stars: 4, desc: 'beat the game after being on 1hp at least once' },
         { id: 'special_gui', name: 'Special Gui Achievement', stars: 4, desc: 'survive 67 seconds without taking or dealing any damage while the boss is at 67 hp' },
-        { id: 'full_recovery', name: 'full recovery', stars: 4, desc: 'beat the game after being on 1hp atleast once' },
         { id: 'level_10', name: 'Maxed Out', stars: 4, desc: 'reach level 10' },
         { id: 'truly_last_breath', name: 'truly the last breath', stars: 5, desc: 'beat the game with 1hp' },
         { id: 'special_gui_hard', name: 'Special Gui... Wait Again?', stars: 5, desc: 'survive 67 seconds without taking or dealing any damage while the boss is at 67 hp, in hard mode' },
         { id: 'secret_ending', name: 'Secret Ending', stars: 6, purple: true, desc: '???' },
         { id: 'super_secret_ending', name: 'Super Secret Ending', stars: 7, purple: true, desc: '???' }
       ];
-      const ACCOUNTS_KEY = 'tom_spider_accounts_shared';
-      const SESSION_KEY = 'tom_spider_current_user_shared';
-      const LEADERBOARD_KEY = 'tom_spider_endless_leaderboard_shared';
-      const LEGACY_ACCOUNTS_KEYS = ['tom_spider_accounts_v1'];
-      const LEGACY_SESSION_KEYS = ['tom_spider_current_user_v1'];
+
       let currentUser = null;
       let authMode = 'signin';
       let unlocked = [];
+      let globalAccountsCache = {};
+      let globalLeaderboardCache = [];
+
+      async function hashPassword(password) {
+        try {
+          if (window.crypto && window.crypto.subtle) {
+            const enc = new TextEncoder().encode(password);
+            const buf = await window.crypto.subtle.digest('SHA-256', enc);
+            return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch (_) {}
+        return `plain:${password}`;
+      }
+
+      function loadSessionUser() {
+        try {
+          let u = localStorage.getItem(SESSION_KEY);
+          if (!u) {
+            for (const legacy of LEGACY_SESSION_KEYS) {
+              const old = localStorage.getItem(legacy);
+              if (old) {
+                u = old;
+                localStorage.setItem(SESSION_KEY, old);
+                break;
+              }
+            }
+          }
+          return u || null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveSessionUser(user) {
+        try {
+          if (user) localStorage.setItem(SESSION_KEY, user);
+          else localStorage.removeItem(SESSION_KEY);
+        } catch (_) {}
+      }
 
       function loadAccounts() {
         try {
@@ -555,42 +603,115 @@
         }
       }
 
-      function saveAccounts(accounts) {
-        try {
-          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-        } catch (_) {}
+      function mergeAccounts(a, b) {
+        const out = { ...(b || {}) };
+        for (const [user, rec] of Object.entries(a || {})) {
+          if (!out[user]) {
+            out[user] = rec;
+          } else {
+            const mergedAch = Array.from(new Set([...(out[user].unlocked || []), ...(rec.unlocked || [])]));
+            out[user] = {
+              passwordHash: out[user].passwordHash || rec.passwordHash || rec.password,
+              unlocked: mergedAch
+            };
+          }
+        }
+        return out;
       }
 
-      function loadSessionUser() {
+      function loadLeaderboard() {
         try {
-          let user = localStorage.getItem(SESSION_KEY);
-          if (!user) {
-            for (const legacyKey of LEGACY_SESSION_KEYS) {
-              const legacyUser = localStorage.getItem(legacyKey);
-              if (legacyUser) {
-                user = legacyUser;
-                localStorage.setItem(SESSION_KEY, legacyUser);
-                break;
-              }
-            }
-          }
-          return user || null;
+          const raw = localStorage.getItem(LEADERBOARD_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
         } catch (_) {
-          return null;
+          return [];
         }
       }
 
-      function saveSessionUser(user) {
+      function mergeLeaderboards(a, b) {
+        const map = new Map();
+        for (const entry of [...(b || []), ...(a || [])]) {
+          if (!entry || !entry.account) continue;
+          const prev = map.get(entry.account);
+          if (!prev || entry.damage > prev.damage || (entry.damage === prev.damage && (entry.level || 1) > (prev.level || 1))) {
+            map.set(entry.account, {
+              account: entry.account,
+              damage: Math.floor(entry.damage || 0),
+              level: entry.level || 1
+            });
+          }
+        }
+        return Array.from(map.values()).sort((x, y) => (y.damage - x.damage) || (y.level - x.level)).slice(0, 50);
+      }
+
+      async function pushGlobalBundle() {
+        const payload = JSON.stringify({
+          updatedAt: Date.now(),
+          accounts: globalAccountsCache,
+          leaderboard: globalLeaderboardCache
+        });
+        const bucketUrl = window.TOM_SPIDER_CLOUD_URL || localStorage.getItem('tom_spider_cloud_url') || '';
         try {
-          if (user) localStorage.setItem(SESSION_KEY, user);
-          else localStorage.removeItem(SESSION_KEY);
+          if (bucketUrl) {
+            await fetch(bucketUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload
+            });
+            return;
+          }
+          await fetch(
+            `https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${encodeURIComponent(GLOBAL_NS + '_bundle')}/${encodeURIComponent(payload)}`,
+            { method: 'POST' }
+          );
+        } catch (_) {}
+      }
+
+      function saveAccounts(accounts) {
+        globalAccountsCache = { ...accounts };
+        try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (_) {}
+        void pushGlobalBundle();
+      }
+
+      function saveLeaderboard(list) {
+        globalLeaderboardCache = [...list];
+        try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list)); } catch (_) {}
+        void pushGlobalBundle();
+      }
+
+      async function fetchGlobalBundle() {
+        const localAccounts = loadAccounts();
+        const localLb = loadLeaderboard();
+        globalAccountsCache = { ...localAccounts };
+        globalLeaderboardCache = [...localLb];
+
+        const bucketUrl = window.TOM_SPIDER_CLOUD_URL || localStorage.getItem('tom_spider_cloud_url') || '';
+        try {
+          const url = bucketUrl || `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${encodeURIComponent(GLOBAL_NS + '_bundle')}`;
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) return;
+          let parsed = null;
+          if (bucketUrl) {
+            parsed = await res.json();
+          } else {
+            const txt = await res.text();
+            const cleaned = txt && txt.startsWith('"') ? JSON.parse(txt) : txt;
+            if (cleaned) parsed = JSON.parse(cleaned);
+          }
+          if (parsed && typeof parsed === 'object') {
+            globalAccountsCache = mergeAccounts(localAccounts, parsed.accounts || {});
+            globalLeaderboardCache = mergeLeaderboards(localLb, parsed.leaderboard || []);
+            try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(globalAccountsCache)); } catch (_) {}
+            try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(globalLeaderboardCache)); } catch (_) {}
+          }
         } catch (_) {}
       }
 
       function saveUnlocked() {
         try { localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); } catch (_) {}
         if (currentUser) {
-          const accounts = loadAccounts();
+          const accounts = mergeAccounts(loadAccounts(), globalAccountsCache);
           if (accounts[currentUser]) {
             accounts[currentUser].unlocked = [...unlocked];
             saveAccounts(accounts);
@@ -598,18 +719,14 @@
         }
       }
 
-      function showToast(def) {
+      function showToast(def, isWarning = false) {
         if (!toastContainer) return;
         const el = document.createElement('div');
-        el.className = 'toast';
-        const isWarning = Boolean(def.warning);
-        const headerText = isWarning
-          ? 'warning!'
-          : `Achievement Unlocked · ${'★'.repeat(def.stars)}`;
-        const starColor = isWarning
-          ? 'text-rose-400'
-          : (def.purple ? 'text-purple-400' : 'text-amber-300');
-        el.innerHTML = `<div class="text-xs font-bold ${starColor}">${headerText}</div><div class="text-sm font-black text-white mt-0.5">${def.name}</div>`;
+        el.className = isWarning ? 'toast warning' : 'toast';
+        const header = isWarning
+          ? '<div class="text-xs font-extrabold text-rose-400 uppercase tracking-wider">warning!</div>'
+          : `<div class="text-xs font-bold ${def.purple ? 'text-purple-400' : 'text-amber-300'}">Achievement Unlocked · ${'★'.repeat(def.stars)}</div>`;
+        el.innerHTML = `${header}<div class="text-sm font-black text-white mt-0.5">${def.name}</div>`;
         toastContainer.appendChild(el);
         setTimeout(() => {
           el.style.opacity = '0';
@@ -651,30 +768,71 @@
 
       function updateAccountUI() {
         if (currentUser) {
-          accountStatus.textContent = `Signed in as ${currentUser}`;
-          signInBtn.classList.add('hidden');
-          logInBtn.classList.add('hidden');
-          logOutBtn.classList.remove('hidden');
+          accountBadge.textContent = `Account: ${currentUser}`;
+          openSignInBtn.classList.add('hidden');
+          openLogInBtn.classList.add('hidden');
+          logoutBtn.classList.remove('hidden');
         } else {
-          accountStatus.textContent = 'Guest (not signed in)';
-          signInBtn.classList.remove('hidden');
-          logInBtn.classList.remove('hidden');
-          logOutBtn.classList.add('hidden');
+          accountBadge.textContent = 'Guest';
+          openSignInBtn.classList.remove('hidden');
+          openLogInBtn.classList.remove('hidden');
+          logoutBtn.classList.add('hidden');
         }
       }
 
-      function openAuthModal(mode) {
-        authMode = mode;
-        authTitle.textContent = mode === 'signin' ? 'Sign In (Create Account)' : 'Log In';
-        authSubmitBtn.textContent = mode === 'signin' ? 'Create Account' : 'Log In';
-        authUsername.value = '';
-        authPassword.value = '';
-        authError.classList.add('hidden');
-        authOverlay.classList.remove('hidden');
-        authUsername.focus();
+      function renderLeaderboard() {
+        const list = mergeLeaderboards(loadLeaderboard(), globalLeaderboardCache);
+        if (!list.length) {
+          leaderboardBody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-zinc-400">No Endless Mode runs recorded yet.</td></tr>';
+        } else {
+          leaderboardBody.innerHTML = list.map((entry, idx) => {
+            const isMe = currentUser && entry.account === currentUser;
+            return `
+              <tr class="${isMe ? 'bg-amber-400/10' : ''}">
+                <td class="py-2.5 pr-2 font-black text-amber-300">#${idx + 1}</td>
+                <td class="py-2.5 px-2 font-bold text-white">${entry.account}</td>
+                <td class="py-2.5 px-2 text-right font-mono text-rose-300">${Math.floor(entry.damage).toLocaleString()}</td>
+                <td class="py-2.5 pl-2 text-right font-bold text-sky-300">Lv. ${entry.level}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+        void fetchGlobalBundle().then(() => {
+          const synced = mergeLeaderboards(loadLeaderboard(), globalLeaderboardCache);
+          if (!synced.length) return;
+          leaderboardBody.innerHTML = synced.map((entry, idx) => {
+            const isMe = currentUser && entry.account === currentUser;
+            return `
+              <tr class="${isMe ? 'bg-amber-400/10' : ''}">
+                <td class="py-2.5 pr-2 font-black text-amber-300">#${idx + 1}</td>
+                <td class="py-2.5 px-2 font-bold text-white">${entry.account}</td>
+                <td class="py-2.5 px-2 text-right font-mono text-rose-300">${Math.floor(entry.damage).toLocaleString()}</td>
+                <td class="py-2.5 pl-2 text-right font-bold text-sky-300">Lv. ${entry.level}</td>
+              </tr>
+            `;
+          }).join('');
+        });
       }
 
-      // Restore session if present
+      function recordEndlessScore(damageDealt, levelReached) {
+        if (!state.endlessMode || !currentUser || damageDealt <= 0) return;
+        const list = mergeLeaderboards(loadLeaderboard(), globalLeaderboardCache);
+        const existing = list.find((entry) => entry.account === currentUser);
+        if (existing) {
+          if (damageDealt > existing.damage) {
+            existing.damage = Math.floor(damageDealt);
+            existing.level = Math.max(existing.level || 1, levelReached);
+          } else if (damageDealt === existing.damage && levelReached > existing.level) {
+            existing.level = levelReached;
+          }
+        } else {
+          list.push({ account: currentUser, damage: Math.floor(damageDealt), level: levelReached });
+        }
+        list.sort((a, b) => (b.damage - a.damage) || (b.level - a.level));
+        saveLeaderboard(list.slice(0, 50));
+      }
+
+      // Restore session on load
       (() => {
         const savedUser = loadSessionUser();
         const accounts = loadAccounts();
@@ -689,65 +847,6 @@
           } catch (_) {}
         }
       })();
-
-      function loadLeaderboard() {
-        try {
-          const raw = localStorage.getItem(LEADERBOARD_KEY);
-          const list = raw ? JSON.parse(raw) : [];
-          return Array.isArray(list) ? list : [];
-        } catch (_) {
-          return [];
-        }
-      }
-
-      function saveLeaderboard(list) {
-        try {
-          localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list));
-        } catch (_) {}
-      }
-
-      function recordEndlessScore(damageDealt, levelReached) {
-        if (!state.endlessMode || damageDealt <= 0) return;
-        const name = currentUser || 'Guest';
-        const list = loadLeaderboard();
-        const existing = list.find((entry) => entry.account === name);
-        if (existing) {
-          if (damageDealt > existing.damage) {
-            existing.damage = Math.floor(damageDealt);
-            existing.level = Math.max(existing.level || 1, levelReached);
-          } else if (damageDealt === existing.damage && levelReached > existing.level) {
-            existing.level = levelReached;
-          }
-        } else {
-          list.push({
-            account: name,
-            damage: Math.floor(damageDealt),
-            level: levelReached
-          });
-        }
-        list.sort((a, b) => (b.damage - a.damage) || (b.level - a.level));
-        saveLeaderboard(list.slice(0, 50));
-      }
-
-      function renderLeaderboard() {
-        const list = loadLeaderboard().sort((a, b) => (b.damage - a.damage) || (b.level - a.level));
-        if (!list.length) {
-          leaderboardBody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-zinc-400">No Endless Mode runs recorded yet.</td></tr>`;
-          return;
-        }
-        leaderboardBody.innerHTML = list.map((entry, idx) => {
-          const rank = idx + 1;
-          const isMe = currentUser && entry.account === currentUser;
-          return `
-            <tr class="${isMe ? 'bg-amber-400/10' : ''}">
-              <td class="py-2.5 pr-2 font-black text-amber-300">#${rank}</td>
-              <td class="py-2.5 px-2 font-bold text-white">${entry.account}</td>
-              <td class="py-2.5 px-2 text-right font-mono text-rose-300">${Math.floor(entry.damage).toLocaleString()}</td>
-              <td class="py-2.5 pl-2 text-right font-bold text-sky-300">Lv. ${entry.level}</td>
-            </tr>
-          `;
-        }).join('');
-      }
 
       // --- Web Audio ---
       let audioCtx = null;
@@ -921,11 +1020,10 @@
         mobileMode: false,
         hardMode: false,
         endlessMode: false,
-        endlessCycle: 1,
-        endlessDamageDealt: 0,
         diabolicalMode: false,
         cheatActive: false,
         cheatUsedThisRun: false,
+        wasAtOneHp: false,
         cutsceneCheatPressed: false,
         secretEndingArmed: false,
         secretTriggered: false,
@@ -951,8 +1049,6 @@
         cutsceneLockIndex: -1,
         cutsceneLockTimer: 0,
         cutsceneFlickerClock: 0,
-        jumpHeld: false,
-        wasAtOneHp: false,
         level: 1,
         exp: 0,
         bonusDamage: 0,
@@ -962,7 +1058,10 @@
         doubleJumpEnabled: false,
         jumpsUsed: 0,
         freeCheatActive: false,
-        levelUpPending: false
+        levelUpPending: false,
+        endlessLoop: 1,
+        totalDamageDealt: 0,
+        jumpHeld: false
       };
 
       const keys = Object.create(null);
@@ -1026,6 +1125,8 @@
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
 
       const UPGRADE_POOL = [
         { id: 'dmg_1', name: '+1 Damage', rarity: 'Common', weight: 20, color: 'text-zinc-200', desc: '+1 base spray damage.' },
@@ -1041,13 +1142,11 @@
       ];
 
       function expNeededForLevel(lvl) {
-        return 100 * Math.pow(2, Math.max(1, lvl) - 1);
+        return 100 * Math.pow(2, Math.min(12, Math.max(1, lvl)) - 1);
       }
 
       function pickWeightedUpgrade() {
-        const pool = state.endlessMode
-          ? UPGRADE_POOL.filter((u) => u.id !== 'free_cheat')
-          : UPGRADE_POOL;
+        const pool = state.endlessMode ? UPGRADE_POOL.filter((u) => u.id !== 'free_cheat') : UPGRADE_POOL;
         const total = pool.reduce((sum, u) => sum + u.weight, 0);
         let roll = Math.random() * total;
         for (const u of pool) {
@@ -1063,9 +1162,7 @@
         pointer.down = false;
         keys['touchSpray'] = false;
 
-        const pool = state.endlessMode
-          ? UPGRADE_POOL.filter((u) => u.id !== 'free_cheat')
-          : UPGRADE_POOL;
+        const pool = state.endlessMode ? UPGRADE_POOL.filter((u) => u.id !== 'free_cheat') : UPGRADE_POOL;
         const choices = [];
         const usedIds = new Set();
         while (choices.length < 3 && usedIds.size < pool.length) {
@@ -1105,13 +1202,10 @@
         else if (u.id === 'hp_100') {
           player.maxHp += 100;
           player.hp = Math.min(player.maxHp, player.hp + 100);
-        } else if (u.id === 'shotgun') {
-          state.shotgunEnabled = true;
-        } else if (u.id === 'dmg_2x') {
-          state.damageMult *= 2;
-        } else if (u.id === 'double_jump') {
-          state.doubleJumpEnabled = true;
-        } else if (u.id === 'free_cheat') {
+        } else if (u.id === 'shotgun') state.shotgunEnabled = true;
+        else if (u.id === 'dmg_2x') state.damageMult *= 2;
+        else if (u.id === 'double_jump') state.doubleJumpEnabled = true;
+        else if (u.id === 'free_cheat' && !state.endlessMode) {
           state.freeCheatActive = true;
           player.maxHp += 900;
           player.hp = Math.min(player.maxHp, player.hp + 900);
@@ -1120,14 +1214,7 @@
         levelUpOverlay.classList.add('hidden');
         state.levelUpPending = false;
         syncHud();
-        if (state.endlessMode) {
-          recordEndlessScore(state.endlessDamageDealt, state.level);
-          if (state.exp >= expNeededForLevel(state.level)) {
-            state.exp = 0;
-            state.level += 1;
-            openLevelUpChoices();
-          }
-        } else if (state.level < 10 && state.exp >= expNeededForLevel(state.level)) {
+        if (!state.endlessMode && state.level < 10 && state.exp >= expNeededForLevel(state.level)) {
           state.exp = 0;
           state.level += 1;
           if (state.level >= 10) unlockAchievement('level_10');
@@ -1136,32 +1223,26 @@
       }
 
       function grantExpFromDamage(rawDamage) {
-        if (state.endlessMode) {
-          state.endlessDamageDealt += rawDamage;
-          recordEndlessScore(state.endlessDamageDealt, state.level);
-        }
         if (state.cheatActive) return;
         if (!state.endlessMode && state.level >= 10) return;
-        const expPerDmg = state.damageMult * (state.freeCheatActive ? 100 : 1);
+        const expPerDmg = state.damageMult * (state.freeCheatActive && !state.endlessMode ? 100 : 1);
         state.exp += rawDamage * expPerDmg;
         let leveled = false;
-        while ((state.endlessMode || state.level < 10) && state.exp >= expNeededForLevel(state.level)) {
+        while (state.exp >= expNeededForLevel(state.level)) {
           state.exp = 0;
           state.level += 1;
           leveled = true;
-        }
-        if (!state.endlessMode && state.level >= 10) {
-          state.level = 10;
-          state.exp = 0;
-          unlockAchievement('level_10');
+          if (!state.endlessMode && state.level >= 10) {
+            state.level = 10;
+            unlockAchievement('level_10');
+            break;
+          }
         }
         syncHud();
         if (leveled) openLevelUpChoices();
       }
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
 
-      // --- Cheat Code ("d d a space a d space d d a space a d space") ---
+      // --- Cheat Code ---
       const CHEAT_CODE = ['d', 'd', 'a', ' ', 'a', 'd', ' ', 'd', 'd', 'a', ' ', 'a', 'd', ' '];
       function pushCheatKey(k) {
         state.cheatSeq.push(k);
@@ -1199,7 +1280,7 @@
         if (bossHpBar) bossHpBar.style.width = `${bPct}%`;
         if (bossHpText) bossHpText.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
         const baseName = state.endlessMode
-          ? `ENDLESS tom spider? (Loop ${state.endlessCycle})`
+          ? `ENDLESS tom spider? (Loop ${state.endlessLoop})`
           : (state.diabolicalMode ? 'DIABOLICAL tom spider?' : 'tom spider?');
         if (bossLabel) bossLabel.textContent = boss.enraged ? `ENRAGED ${baseName}` : baseName;
 
@@ -1207,7 +1288,9 @@
         if (playerHpBar) playerHpBar.style.width = `${pPct}%`;
         if (playerHpText) playerHpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
         if (medkitText) medkitText.textContent = state.hardMode ? 'Medkits: NONE' : `Medkits: ${player.medkits}`;
-        if (modeBadge) modeBadge.textContent = state.endlessMode ? 'ENDLESS' : (state.diabolicalMode ? 'DIABOLICAL' : (state.hardMode ? 'HARD' : 'NORMAL'));
+        if (modeBadge) {
+          modeBadge.textContent = state.endlessMode ? 'ENDLESS' : (state.diabolicalMode ? 'DIABOLICAL' : (state.hardMode ? 'HARD' : 'NORMAL'));
+        }
 
         const req = expNeededForLevel(state.level);
         const pct = (!state.endlessMode && state.level >= 10) ? 100 : Math.max(0, Math.min(100, (state.exp / req) * 100));
@@ -1216,6 +1299,13 @@
           levelText.textContent = (!state.endlessMode && state.level >= 10)
             ? 'Lv. 10 (MAX)'
             : `Lv. ${state.level} · EXP ${Math.floor(state.exp)}/${req}`;
+        }
+
+        if (state.endlessMode) {
+          endlessStatsText.classList.remove('hidden');
+          endlessStatsText.textContent = `Loop ${state.endlessLoop} · Total Dmg: ${Math.floor(state.totalDamageDealt).toLocaleString()}`;
+        } else {
+          endlessStatsText.classList.add('hidden');
         }
       }
 
@@ -1244,7 +1334,8 @@
 
         if (player.hp <= 0) {
           if (source === 'little_spider') unlockAchievement('newbie');
-          if (state.endlessMode) recordEndlessScore(state.endlessDamageDealt, state.level);
+          if (state.endlessMode) recordEndlessScore(state.totalDamageDealt, state.level);
+
           state.phase = 'lose';
           state.cheatActive = false;
           if (cheatBanner) cheatBanner.classList.add('hidden');
@@ -1256,10 +1347,8 @@
           endTitle.textContent = 'you loose!';
           endTitle.classList.remove('secret-flicker');
           endSubtitle.textContent = state.endlessMode
-            ? `Endless run ended: ${Math.floor(state.endlessDamageDealt).toLocaleString()} DMG · Lv. ${state.level}`
-            : (state.diabolicalMode
-              ? 'DIABOLICAL tom spider? overwhelmed you.'
-              : 'tom spider? got you.');
+            ? `Endless run ended at Lv. ${state.level} with ${Math.floor(state.totalDamageDealt).toLocaleString()} damage.`
+            : (state.diabolicalMode ? 'DIABOLICAL tom spider? overwhelmed you.' : 'tom spider? got you.');
           endOverlay.classList.remove('hidden');
         }
       }
@@ -1275,6 +1364,7 @@
           hp: opts.strongTiny ? 26 : 14,
           speed: opts.strongTiny ? 150 : 120,
           dropsMedkit: state.hardMode ? false : Boolean(opts.dropsMedkit),
+          fromRedWeb: Boolean(opts.fromRedWeb),
           contactCooldown: 0
         });
       }
@@ -1302,7 +1392,7 @@
 
         const spiderCount = state.hardMode ? 2 : 1;
         for (let i = 0; i < spiderCount; i++) {
-          spawnSpider(boss.x + (i - 0.5) * 40, boss.y - 40, { dropsMedkit: true });
+          spawnSpider(boss.x + (i - 0.5) * 40, boss.y - 40, { dropsMedkit: true, fromRedWeb: true });
         }
         boss.redWebTimer = 22;
       }
@@ -1324,17 +1414,6 @@
         state.endSecretActive = false;
         state.endSecretTimer = 0;
         state.endSecretSoundTimer = 0;
-        endSubtitle.classList.remove('hidden');
-        lobbyBtn.classList.remove('hidden');
-        endAchievementsBtn.classList.remove('hidden');
-        if (state.phase === 'win' && !state.secretTriggered) {
-          endTitle.textContent = 'you win!';
-          endTitle.classList.remove('secret-flicker', 'text-xl', 'sm:text-2xl', 'leading-relaxed');
-          endTitle.classList.add('text-4xl');
-        }
-      }
-
-      function resetRunUpgrades() {
         state.level = 1;
         state.exp = 0;
         state.bonusDamage = 0;
@@ -1346,23 +1425,17 @@
         state.freeCheatActive = false;
         state.levelUpPending = false;
         levelUpOverlay.classList.add('hidden');
+        endSubtitle.classList.remove('hidden');
+        lobbyBtn.classList.remove('hidden');
+        endAchievementsBtn.classList.remove('hidden');
+        if (state.phase === 'win' && !state.secretTriggered) {
+          endTitle.textContent = 'you win!';
+          endTitle.classList.remove('secret-flicker', 'text-xl', 'sm:text-2xl', 'leading-relaxed');
+          endTitle.classList.add('text-4xl');
+        }
       }
 
       function startVictory() {
-        if (state.endlessMode) {
-          state.endlessCycle += 1;
-          boss.maxHp = Math.round(2000 * Math.pow(1.35, state.endlessCycle - 1));
-          boss.hp = boss.maxHp;
-          boss.enraged = false;
-          boss.stunTimer = 0;
-          boss.stunDamage = 0;
-          boss.redWebPending = false;
-          boss.redWebTimer = 13;
-          player.hp = Math.min(player.maxHp, player.hp + 20);
-          recordEndlessScore(state.endlessDamageDealt, state.level);
-          syncHud();
-          return;
-        }
         state.phase = 'win_fade';
         state.cheatActive = false;
         if (cheatBanner) cheatBanner.classList.add('hidden');
@@ -1385,12 +1458,11 @@
         }
       }
 
-      function resetFight(diabolical = false) {
+      function resetFight(diabolical = false, preserveMedkits = false) {
+        const prevMedkits = player.medkits;
         state.diabolicalMode = diabolical;
         state.cheatActive = false;
         state.cheatUsedThisRun = false;
-        state.endlessCycle = 1;
-        state.endlessDamageDealt = 0;
         state.wasAtOneHp = false;
         state.elapsed = 0;
         state.stillTimer = 0;
@@ -1399,11 +1471,8 @@
         state.specialGuiTimer = 0;
         state.lastDamageActionTime = 0;
         state.shake = 0;
-        state.jumpHeld = false;
-        resetRunUpgrades();
         if (cheatBanner) cheatBanner.classList.add('hidden');
         if (winWhiteFade) winWhiteFade.style.opacity = '0';
-        endAchievementsBtn.textContent = 'Achievements';
 
         player.x = 420;
         player.y = FLOOR_Y - player.h;
@@ -1411,7 +1480,7 @@
         player.vy = 0;
         player.hp = 100;
         player.maxHp = 100;
-        player.medkits = state.hardMode ? 0 : 1;
+        player.medkits = state.hardMode ? 0 : (preserveMedkits ? prevMedkits : 1);
         player.invuln = 0;
         player.sprayCooldown = 0;
 
@@ -1419,7 +1488,7 @@
         boss.y = FLOOR_Y - 90;
         boss.vx = 0;
         boss.vy = 0;
-        boss.maxHp = state.endlessMode ? 2000 : (diabolical ? 10000 : (state.hardMode ? 3000 : 2000));
+        boss.maxHp = state.endlessMode ? 2500 : (diabolical ? 10000 : (state.hardMode ? 3000 : 2000));
         boss.hp = boss.maxHp;
         boss.enraged = false;
         boss.stunTimer = 0;
@@ -1434,6 +1503,11 @@
         boss.leapCooldown = 17;
         boss.leapMarkers = [];
 
+        if (!preserveMedkits) {
+          state.endlessLoop = 1;
+          state.totalDamageDealt = 0;
+        }
+
         sprays = [];
         webs = [];
         spiders = [];
@@ -1442,12 +1516,8 @@
         syncHud();
       }
 
-      function beginFight(diabolical = false) {
-        resetFight(diabolical);
-        if (diabolical || state.endlessMode) {
-          state.cheatActive = false;
-          if (cheatBanner) cheatBanner.classList.add('hidden');
-        }
+      function beginFight(diabolical = false, preserveMedkits = false) {
+        resetFight(diabolical, preserveMedkits);
         state.phase = 'fight';
         hud.classList.remove('hidden');
         if (state.mobileMode) touchControls.classList.remove('hidden');
@@ -1495,16 +1565,12 @@
         state.diabolicalMode = false;
         state.cheatActive = false;
         if (cheatBanner) cheatBanner.classList.add('hidden');
-        for (const k of Object.keys(keys)) delete keys[k];
-        pointer.down = false;
         state.phase = 'menu';
         setMusic(false);
         hud.classList.add('hidden');
         touchControls.classList.add('hidden');
         endOverlay.classList.add('hidden');
         winWhiteFade.style.opacity = '0';
-        endAchievementsBtn.textContent = 'Achievements';
-        resetRunUpgrades();
         resetEndIdleSecret();
         startOverlay.classList.remove('hidden');
         if (wasSecretTriggered) unlockAchievement('secret_ending');
@@ -1578,29 +1644,37 @@
               playYippeeSound();
             }
             const wasDiabolical = state.diabolicalMode;
-            state.secretEndingArmed = state.hardMode && state.cutsceneCheatPressed && !state.cheatActive;
+            const wasHard = state.hardMode;
+            const wasCheat = state.cheatUsedThisRun;
+            const wasOneHp = Math.ceil(player.hp) === 1;
+            const hitOneHpOnce = state.wasAtOneHp;
+
+            state.secretEndingArmed = wasHard && state.cutsceneCheatPressed && !wasCheat;
             unlockAchievement('gg');
-            if (Math.ceil(player.hp) === 1) unlockAchievement('truly_last_breath');
-            if (state.wasAtOneHp) unlockAchievement('full_recovery');
+            if (wasOneHp) unlockAchievement('truly_last_breath');
+            if (hitOneHpOnce) unlockAchievement('full_recovery');
             if (wasDiabolical) unlockAchievement('super_secret_ending');
-            if (state.hardMode) {
+            if (wasHard) {
               unlockAchievement('gg_hard');
-              if (state.cheatActive || state.cheatUsedThisRun) unlockAchievement('not_so_hard');
-            } else if (state.cheatActive || state.cheatUsedThisRun) {
+              if (wasCheat) unlockAchievement('not_so_hard');
+            } else if (wasCheat) {
               unlockAchievement('guess_works');
             }
             resetEndIdleSecret();
             if (wasDiabolical) {
-              if (state.hardMode) {
+              if (wasHard) {
                 endTitle.textContent = 'the answer is "d d a space a d space, twice" btw.';
+                endTitle.classList.remove('secret-flicker', 'text-4xl');
+                endTitle.classList.add('text-2xl', 'sm:text-3xl', 'leading-snug');
+                endSubtitle.textContent = 'DIABOLICAL tom spider? has been defeated.';
               } else {
                 endTitle.textContent = 'now do it in hard..';
+                endTitle.classList.remove('secret-flicker', 'text-4xl');
+                endTitle.classList.add('text-2xl', 'sm:text-3xl', 'leading-snug');
+                endSubtitle.textContent = 'Normal Diabolical tom spider? has been defeated.';
               }
-              endTitle.classList.remove('secret-flicker', 'text-4xl');
-              endTitle.classList.add('text-2xl', 'sm:text-3xl', 'leading-snug');
-              endSubtitle.textContent = 'DIABOLICAL tom spider? has been defeated.';
             } else {
-              endSubtitle.textContent = state.hardMode ? 'You conquered Hard Mode!' : 'tom spider? has been defeated.';
+              endSubtitle.textContent = wasHard ? 'You conquered Hard Mode!' : 'tom spider? has been defeated.';
             }
             endOverlay.classList.remove('hidden');
           }
@@ -1620,7 +1694,8 @@
             if (state.diabolicalFlickerTimer <= 0) {
               endOverlay.classList.add('hidden');
               endTitle.classList.remove('secret-flicker');
-              beginFight(true);
+              const keepMedkits = !state.hardMode;
+              beginFight(true, keepMedkits);
               return;
             }
           }
@@ -1659,10 +1734,8 @@
           return;
         }
 
-        if (state.phase !== 'fight') return;
-        if (state.levelUpPending) return;
+        if (state.phase !== 'fight' || state.levelUpPending) return;
 
-        // Player A/D + Space jump
         let moveDir = 0;
         if (keys['a']) moveDir -= 1;
         if (keys['d']) moveDir += 1;
@@ -1693,7 +1766,6 @@
 
         if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
 
-        // Passive regen: 10s no damage -> 1 HP every 3s (disabled on Hard)
         if (!state.hardMode) {
           state.noDamageTimer += dt;
           if (state.noDamageTimer >= 10) {
@@ -1706,7 +1778,6 @@
           }
         }
 
-        // Aim & Spray (25 DPS baseline)
         const worldMouseX = pointer.x + (state.camX - window.innerWidth / 2);
         const worldMouseY = pointer.y + (state.camY - window.innerHeight / 2);
         const pCenterX = player.x + player.w / 2;
@@ -1720,8 +1791,9 @@
         if ((pointer.down || keys['touchSpray']) && player.sprayCooldown <= 0) {
           const rateFactor = 1 + state.fireRateBonus * 0.25;
           player.sprayCooldown = Math.max(0.02, 0.08 / rateFactor);
-          const baseDmg = (2.0 + state.bonusDamage) * state.damageMult * (state.freeCheatActive ? 100 : 1);
-          const dmg = state.cheatActive ? 200 : baseDmg;
+          const freeCheatMult = (state.freeCheatActive && !state.endlessMode) ? 100 : 1;
+          const baseDmg = (2.0 + state.bonusDamage) * state.damageMult * freeCheatMult;
+          const dmg = (state.cheatActive && !state.endlessMode) ? 200 : baseDmg;
           const pellets = state.shotgunEnabled ? [-0.14, 0, 0.14] : [0];
           const pelletMult = state.shotgunEnabled ? 0.75 : 1;
           for (const offset of pellets) {
@@ -1742,7 +1814,6 @@
           }
         }
 
-        // Boss AI & attacks
         if (!boss.enraged && ((state.hardMode && boss.hp <= 1000) || (state.diabolicalMode && boss.hp <= 5000))) {
           boss.enraged = true;
           rescheduleMusic();
@@ -1820,7 +1891,7 @@
 
         if (boss.leapState === 'none') {
           boss.vy += GRAVITY * dt;
-          boss.x = Math.max(24, Math.min(WORLD_W - boss.w - 24, boss.x + boss.vx * dt));
+          boss.x += boss.vx * dt;
           boss.y += boss.vy * dt;
           if (boss.y + boss.h >= FLOOR_Y) {
             boss.y = FLOOR_Y - boss.h;
@@ -1831,7 +1902,6 @@
           }
         }
 
-        // Spiders
         for (let i = spiders.length - 1; i >= 0; i--) {
           const s = spiders[i];
           const dir = player.x > s.x ? 1 : -1;
@@ -1846,7 +1916,7 @@
           s.contactCooldown = Math.max(0, s.contactCooldown - dt);
           if (s.contactCooldown <= 0 && player.x < s.x + s.w && player.x + player.w > s.x && player.y < s.y + s.h && player.y + player.h > s.y) {
             s.contactCooldown = 0.8;
-            damagePlayer(state.hardMode ? 14 : 9, 'little_spider');
+            damagePlayer(state.hardMode ? 14 : 9, s.fromRedWeb ? 'little_spider' : 'spider');
           }
           if (s.hp <= 0) {
             if (s.dropsMedkit && !state.hardMode) {
@@ -1856,12 +1926,10 @@
           }
         }
 
-        // Nests
         for (let i = nests.length - 1; i >= 0; i--) {
           if (nests[i].hp <= 0) nests.splice(i, 1);
         }
 
-        // Medkit pickups
         for (let i = medkitDrops.length - 1; i >= 0; i--) {
           const mk = medkitDrops[i];
           if (Math.hypot(mk.x - (player.x + player.w / 2), mk.y - (player.y + player.h / 2)) < 42) {
@@ -1871,8 +1939,7 @@
           }
         }
 
-        // Special Gui achievements (67 HP, 67s no damage dealt/taken)
-        if (Math.ceil(boss.hp) === 67 && state.noDamageTimer >= 0) {
+        if (Math.ceil(boss.hp) === 67 && state.elapsed - state.lastDamageActionTime >= 0) {
           state.specialGuiTimer += dt;
           if (state.specialGuiTimer >= 67) {
             unlockAchievement('special_gui');
@@ -1882,7 +1949,6 @@
           state.specialGuiTimer = 0;
         }
 
-        // Sprays
         for (let i = sprays.length - 1; i >= 0; i--) {
           const p = sprays[i];
           p.x += p.vx * dt;
@@ -1895,6 +1961,7 @@
             const mult = boss.stunTimer > 0 ? 2 : 1;
             const dmg = p.damage * mult;
             boss.hp = Math.max(0, boss.hp - dmg);
+            state.totalDamageDealt += dmg;
             grantExpFromDamage(dmg);
             state.lastDamageActionTime = state.elapsed;
             state.specialGuiTimer = 0;
@@ -1907,7 +1974,19 @@
             }
             hit = true;
             syncHud();
-            if (boss.hp <= 0) { startVictory(); return; }
+            if (boss.hp <= 0) {
+              if (state.endlessMode) {
+                state.endlessLoop += 1;
+                boss.maxHp = Math.round(boss.maxHp * 1.35);
+                boss.hp = boss.maxHp;
+                boss.enraged = state.endlessLoop >= 3;
+                recordEndlessScore(state.totalDamageDealt, state.level);
+                syncHud();
+                return;
+              }
+              startVictory();
+              return;
+            }
           }
           if (!hit) {
             for (const s of spiders) {
@@ -1930,7 +2009,6 @@
           if (hit) sprays.splice(i, 1);
         }
 
-        // Webs
         for (let i = webs.length - 1; i >= 0; i--) {
           const w = webs[i];
           w.x += w.vx * dt;
@@ -1943,7 +2021,6 @@
           }
         }
 
-        // Camera
         const targetX = player.x + player.w / 2 + (boss.x - player.x) * 0.14;
         const targetY = Math.min(FLOOR_Y - 240, player.y - 120);
         state.camX += (targetX - state.camX) * Math.min(1, dt * 8);
@@ -1956,21 +2033,13 @@
         const cx = player.x + player.w / 2;
         ctx.save();
         if (player.invuln > 0 && Math.floor(state.elapsed * 20) % 2 === 0) ctx.globalAlpha = 0.55;
-
-        // Legs (bright green noob)
         ctx.fillStyle = '#22c55e';
         ctx.fillRect(player.x + 3, player.y + 38, 13, 26 + swing * 0.35);
         ctx.fillRect(player.x + 20, player.y + 38, 13, 26 - swing * 0.35);
-
-        // Torso (classic blue)
         ctx.fillStyle = '#2563eb';
         ctx.fillRect(player.x + 2, player.y + 18, 32, 22);
-
-        // Head (yellow)
         ctx.fillStyle = '#facc15';
         ctx.fillRect(player.x + 6, player.y, 24, 18);
-
-        // Classic face
         ctx.fillStyle = '#111827';
         const eyeOff = player.facing > 0 ? 4 : -4;
         ctx.fillRect(cx - 6 + eyeOff, player.y + 6, 3, 4);
@@ -1980,8 +2049,6 @@
         ctx.strokeStyle = '#111827';
         ctx.lineWidth = 2;
         ctx.stroke();
-
-        // Spray can
         const gunX = cx + Math.cos(player.aimAngle) * 22;
         const gunY = player.y + 28 + Math.sin(player.aimAngle) * 22;
         ctx.fillStyle = '#38bdf8';
@@ -1999,13 +2066,11 @@
         const cy = by + boss.h * 0.55;
 
         ctx.save();
-        // Flesh abdomen
         ctx.fillStyle = boss.enraged ? '#8c3b3b' : '#7b584d';
         ctx.beginPath();
         ctx.ellipse(cx + 42, cy + 4, 48, 30, -0.18, 0, Math.PI * 2);
         ctx.fill();
 
-        // Articulated spider legs
         ctx.strokeStyle = boss.stunTimer > 0 ? '#94a3b8' : (boss.enraged ? '#9f3a3a' : '#6c4b42');
         ctx.lineWidth = 10;
         ctx.lineCap = 'round';
@@ -2025,26 +2090,22 @@
           ctx.stroke();
         });
 
-        // Head / Tom face recreation
         ctx.fillStyle = '#d4a38c';
         ctx.beginPath();
         ctx.ellipse(cx - 26, cy - 10, 26, 31, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Messy dark hair
         ctx.fillStyle = '#241c1a';
         ctx.beginPath();
         ctx.ellipse(cx - 26, cy - 34, 28, 13, 0, Math.PI, Math.PI * 2);
         ctx.fill();
 
-        // Eyes & brows
         ctx.fillStyle = '#181414';
         ctx.beginPath();
         ctx.arc(cx - 36, cy - 14, 4.2, 0, Math.PI * 2);
         ctx.arc(cx - 14, cy - 14, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Red "!" during red web shake
         if (boss.redWebPending) {
           ctx.fillStyle = '#ef4444';
           ctx.font = '900 44px Inter, sans-serif';
@@ -2070,7 +2131,6 @@
         ctx.save();
         ctx.translate(w / 2 - state.camX + sx, h / 2 - state.camY + sy);
 
-        // Lab background
         ctx.fillStyle = '#121620';
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
@@ -2078,13 +2138,11 @@
         for (let x = 0; x <= WORLD_W; x += 100) {
           ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR_Y); ctx.stroke();
         }
-        // Lab tiles / floor
         ctx.fillStyle = '#252b38';
         ctx.fillRect(0, FLOOR_Y, WORLD_W, WORLD_H - FLOOR_Y);
         ctx.fillStyle = '#38bdf8';
         ctx.fillRect(0, FLOOR_Y, WORLD_W, 4);
 
-        // Platforms
         for (const p of PLATFORMS) {
           ctx.fillStyle = '#334155';
           ctx.fillRect(p.x, p.y, p.w, p.h);
@@ -2092,7 +2150,6 @@
           ctx.fillRect(p.x, p.y, p.w, 5);
         }
 
-        // Leap markers
         if (boss.leapState === 'markers') {
           for (const m of boss.leapMarkers) {
             ctx.strokeStyle = m.yellow ? '#facc15' : '#ef4444';
@@ -2105,7 +2162,6 @@
           }
         }
 
-        // Web nests
         for (const n of nests) {
           ctx.strokeStyle = '#e2e8f0';
           ctx.setLineDash([6, 6]);
@@ -2115,7 +2171,6 @@
           ctx.setLineDash([]);
         }
 
-        // Medkit drops
         for (const mk of medkitDrops) {
           ctx.fillStyle = '#10b981';
           ctx.fillRect(mk.x - 12, mk.y - 12, 24, 24);
@@ -2124,7 +2179,6 @@
           ctx.fillRect(mk.x - 8, mk.y - 3, 16, 6);
         }
 
-        // Tiny spiders
         for (const s of spiders) {
           ctx.fillStyle = s.dropsMedkit ? '#f43f5e' : '#a855f7';
           ctx.fillRect(s.x, s.y, s.w, s.h);
@@ -2135,7 +2189,6 @@
           drawRobloxPlayer();
         }
 
-        // Spray particles
         for (const p of sprays) {
           ctx.fillStyle = state.cheatActive ? '#f472b6' : '#38bdf8';
           ctx.beginPath();
@@ -2143,7 +2196,6 @@
           ctx.fill();
         }
 
-        // Web projectiles
         for (const w of webs) {
           ctx.strokeStyle = w.red ? '#ef4444' : '#e2e8f0';
           ctx.lineWidth = 3;
@@ -2154,7 +2206,6 @@
 
         ctx.restore();
 
-        // Win confetti
         if (state.phase === 'win') {
           for (const c of confetti) {
             ctx.save();
@@ -2187,7 +2238,10 @@
         if (state.phase === 'fight' && (k === 'q' || k === 'e')) useMedkit();
       });
       window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
-      window.addEventListener('blur', () => { for (const k of Object.keys(keys)) delete keys[k]; pointer.down = false; });
+      window.addEventListener('blur', () => {
+        for (const k of Object.keys(keys)) delete keys[k];
+        pointer.down = false;
+      });
 
       canvas.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
       canvas.addEventListener('pointerdown', (e) => {
@@ -2240,7 +2294,7 @@
       });
       modeEndlessBtn.addEventListener('click', () => {
         if (!currentUser) {
-          showToast({ name: 'make an account to  play endless mode', stars: 0, purple: false, warning: true });
+          showToast({ name: 'make an account to  play endless mode' }, true);
           return;
         }
         state.hardMode = false;
@@ -2250,9 +2304,84 @@
         modeHardBtn.classList.remove('selected');
       });
 
+      function openAuthModal(mode) {
+        authMode = mode;
+        authTitle.textContent = mode === 'signin' ? 'Sign In' : 'Log In';
+        authSubmitBtn.textContent = mode === 'signin' ? 'Create Account' : 'Log In';
+        authError.classList.add('hidden');
+        authUsername.value = '';
+        authPassword.value = '';
+        authOverlay.classList.remove('hidden');
+      }
+
+      openSignInBtn.addEventListener('click', () => openAuthModal('signin'));
+      openLogInBtn.addEventListener('click', () => openAuthModal('login'));
+      closeAuthBtn.addEventListener('click', () => authOverlay.classList.add('hidden'));
+
+      logoutBtn.addEventListener('click', () => {
+        currentUser = null;
+        unlocked = [];
+        saveSessionUser(null);
+        try { localStorage.removeItem(ACH_KEY); } catch (_) {}
+        if (state.endlessMode) {
+          state.endlessMode = false;
+          modeEndlessBtn.classList.remove('selected');
+          modeNormalBtn.classList.add('selected');
+        }
+        updateAccountUI();
+        renderAchievements();
+      });
+
+      authSubmitBtn.addEventListener('click', async () => {
+        const user = authUsername.value.trim();
+        const pass = authPassword.value;
+        authError.classList.add('hidden');
+
+        if (!user || !pass) {
+          authError.textContent = 'Please enter both a username and password.';
+          authError.classList.remove('hidden');
+          return;
+        }
+
+        await fetchGlobalBundle();
+        const accounts = mergeAccounts(loadAccounts(), globalAccountsCache);
+        const passHash = await hashPassword(pass);
+
+        if (authMode === 'signin') {
+          if (accounts[user]) {
+            authError.textContent = 'Username already exists. Try Log In instead.';
+            authError.classList.remove('hidden');
+            return;
+          }
+          accounts[user] = { passwordHash: passHash, unlocked: [] };
+          saveAccounts(accounts);
+          currentUser = user;
+          unlocked = [];
+          saveSessionUser(user);
+          try { localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); } catch (_) {}
+        } else {
+          const rec = accounts[user];
+          const matches = rec && (rec.passwordHash === passHash || rec.password === pass);
+          if (!matches) {
+            authError.textContent = 'Invalid username or password.';
+            authError.classList.remove('hidden');
+            return;
+          }
+          if (!rec.passwordHash) rec.passwordHash = passHash;
+          currentUser = user;
+          unlocked = Array.isArray(rec.unlocked) ? [...rec.unlocked] : [];
+          saveSessionUser(user);
+          try { localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); } catch (_) {}
+        }
+
+        authOverlay.classList.add('hidden');
+        updateAccountUI();
+        renderAchievements();
+      });
+
       function startCutscene() {
         if (state.endlessMode && !currentUser) {
-          showToast({ name: 'make an account to  play endless mode', stars: 0, purple: false, warning: true });
+          showToast({ name: 'make an account to  play endless mode' }, true);
           return;
         }
         state.diabolicalMode = false;
@@ -2261,8 +2390,6 @@
         state.cutsceneCheatPressed = false;
         state.secretEndingArmed = false;
         state.secretTriggered = false;
-        state.cheatSeq = [];
-        resetRunUpgrades();
         state.cutsceneIndex = 0;
         state.cutsceneLockIndex = Math.floor(Math.random() * CUTSCENE_LINES.length);
         state.cutsceneLockTimer = 3;
@@ -2274,7 +2401,6 @@
         showCutsceneLine();
       }
 
-      proceedPcBtn.addEventListener('click', startCutscene);
       startBtn.addEventListener('click', startCutscene);
       lobbyBtn.addEventListener('click', returnToLobby);
       skipCutsceneBtn.addEventListener('click', (e) => {
@@ -2287,9 +2413,13 @@
         beginFight(false);
       });
 
+      leaderboardBtn.addEventListener('click', () => {
+        renderLeaderboard();
+        leaderboardOverlay.classList.remove('hidden');
+      });
+      closeLeaderboardBtn.addEventListener('click', () => leaderboardOverlay.classList.add('hidden'));
+
       achievementsBtn.addEventListener('click', () => { renderAchievements(); achievementsOverlay.classList.remove('hidden'); });
-      leaderboardBtn.addEventListener('click', () => { renderLeaderboard(); leaderboardOverlay.classList.remove('hidden'); });
-      closeLeaderboardBtn.addEventListener('click', () => { leaderboardOverlay.classList.add('hidden'); });
       endAchievementsBtn.addEventListener('click', () => {
         if (endAchievementsBtn.textContent === 'do it twice.' && state.phase === 'win') {
           if (!state.secretTriggered) {
@@ -2310,61 +2440,12 @@
       });
       closeAchievementsBtn.addEventListener('click', () => { achievementsOverlay.classList.add('hidden'); });
 
-      signInBtn.addEventListener('click', () => openAuthModal('signin'));
-      logInBtn.addEventListener('click', () => openAuthModal('login'));
-      logOutBtn.addEventListener('click', () => {
-        currentUser = null;
-        saveSessionUser(null);
-        unlocked = [];
-        try { localStorage.removeItem(ACH_KEY); } catch (_) {}
-        updateAccountUI();
-        renderAchievements();
-      });
-      closeAuthBtn.addEventListener('click', () => { authOverlay.classList.add('hidden'); });
-
-      authSubmitBtn.addEventListener('click', () => {
-        const user = authUsername.value.trim();
-        const pass = authPassword.value;
-        authError.classList.add('hidden');
-
-        if (!user || !pass) {
-          authError.textContent = 'Please enter both a username and password.';
-          authError.classList.remove('hidden');
-          return;
+      void fetchGlobalBundle().then(() => {
+        if (currentUser && globalAccountsCache[currentUser]) {
+          unlocked = Array.from(new Set([...unlocked, ...(globalAccountsCache[currentUser].unlocked || [])]));
+          try { localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); } catch (_) {}
+          renderAchievements();
         }
-
-        const accounts = loadAccounts();
-        if (authMode === 'signin') {
-          if (accounts[user]) {
-            authError.textContent = 'Username already exists. Try Log In instead.';
-            authError.classList.remove('hidden');
-            return;
-          }
-          accounts[user] = { password: pass, unlocked: [] };
-          saveAccounts(accounts);
-          currentUser = user;
-          unlocked = [];
-          saveSessionUser(user);
-          try {
-            localStorage.setItem(ACH_KEY, JSON.stringify(unlocked));
-          } catch (_) {}
-        } else {
-          if (!accounts[user] || accounts[user].password !== pass) {
-            authError.textContent = 'Invalid username or password.';
-            authError.classList.remove('hidden');
-            return;
-          }
-          currentUser = user;
-          unlocked = Array.isArray(accounts[user].unlocked) ? [...accounts[user].unlocked] : [];
-          saveSessionUser(user);
-          try {
-            localStorage.setItem(ACH_KEY, JSON.stringify(unlocked));
-          } catch (_) {}
-        }
-
-        authOverlay.classList.add('hidden');
-        updateAccountUI();
-        renderAchievements();
       });
 
       updateAccountUI();
