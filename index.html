@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tom Spider? Lab Bossfight</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090b10;
+      color: #f4f4f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(24, 18, 30, 0.9), rgba(6, 7, 12, 0.97));
+      z-index: 30;
+      padding: 1rem;
+    }
+    .hidden { display: none !important; }
+    .panel {
+      width: 100%;
+      max-width: 580px;
+      background: rgba(16, 18, 26, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1rem;
+      padding: 1.65rem;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78);
+    }
+    .btn {
+      border-radius: 0.7rem;
+      padding: 0.72rem 1.1rem;
+      font-weight: 800;
+      transition: transform 0.12s ease, filter 0.12s ease, background 0.15s ease;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.28);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .mode-btn.selected {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #f87171;
+      color: #fff;
+    }
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      padding: 0.85rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .bar-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width 0.09s linear;
+    }
+    #cutsceneBar {
+      position: fixed;
+      left: 50%;
+      bottom: 2rem;
+      transform: translateX(-50%);
+      width: min(92vw, 760px);
+      background: rgba(9, 10, 15, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 0.9rem;
+      padding: 1.15rem 1.35rem;
+      z-index: 25;
+      pointer-events: auto;
+    }
+    #cutsceneFlash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 1.35s ease-out;
+    }
+    #winWhiteFade {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 26;
+    }
+    #cheatBanner {
+      position: fixed;
+      top: 4.3rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      pointer-events: none;
+      padding: 0.45rem 1.15rem;
+      border-radius: 999px;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ff3b3b, #ffae00, #38ef7d, #3b82f6, #c084fc);
+      color: #09090d;
+      box-shadow: 0 0 26px rgba(255, 255, 255, 0.4);
+    }
+    #toastContainer {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      pointer-events: none;
+      max-width: min(90vw, 340px);
+    }
+    .toast {
+      background: rgba(16, 17, 26, 0.96);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      border-radius: 0.75rem;
+      padding: 0.72rem 0.95rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .ach-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.72rem 0.9rem;
+      border-radius: 0.7rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ach-item.unlocked {
+      background: rgba(250, 204, 21, 0.12);
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+    .ach-title { font-weight: 700; font-size: 0.94rem; }
+    .ach-desc { font-size: 0.79rem; color: #b9b9c9; margin-top: 0.15rem; }
+    .ach-stars { color: #facc15; font-size: 0.9rem; text-align: right; white-space: nowrap; }
+    .ach-stars.purple { color: #c084fc; }
+    .ach-status { font-size: 0.72rem; color: #9ca3af; text-align: right; margin-top: 0.15rem; }
+    .ach-item.unlocked .ach-status { color: #fde047; font-weight: 700; }
+    .upgrade-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 0.85rem;
+      padding: 0.95rem 1rem;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .upgrade-card:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(250, 204, 21, 0.7);
+    }
+    @keyframes redFlicker {
+      0%, 100% { color: #ff2a2a; text-shadow: 0 0 24px rgba(255, 42, 42, 0.95); }
+      50% { color: #7f1d1d; text-shadow: 0 0 6px rgba(127, 29, 29, 0.5); }
+    }
+    .secret-flicker {
+      animation: redFlicker 0.2s infinite;
+    }
+    #touchControls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .touch-btn {
+      position: absolute;
+      bottom: 1.25rem;
+      pointer-events: auto;
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="winWhiteFade"></div>
+  <div id="cutsceneFlash"></div>
+  <div id="cheatBanner" class="hidden">CHEAT MODE ACTIVE</div>
+  <div id="toastContainer"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="w-full max-w-2xl mx-auto space-y-1.5 bg-black/65 p-3 rounded-xl border border-white/10">
+      <div class="flex justify-between text-xs font-extrabold tracking-wide">
+        <span id="bossLabel">tom spider?</span>
+        <span id="bossHpText">2000 / 2000</span>
+      </div>
+      <div class="bar-track">
+        <div id="bossHpBar" class="bar-fill bg-gradient-to-r from-red-600 to-rose-400" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="w-56 sm:w-64 space-y-1.5 bg-black/60 p-3 rounded-xl border border-white/10">
+        <div class="flex justify-between text-xs font-bold">
+          <span>HP</span>
+          <span id="playerHpText">100 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div id="playerHpBar" class="bar-fill bg-emerald-400" style="width: 100%;"></div>
+        </div>
+        <div class="bar-track h-2">
+          <div id="expBar" class="bar-fill bg-sky-400" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-zinc-300">
+          <span id="medkitText">Medkits: 1</span>
+          <span id="levelText">Lv. 1 · EXP 0/0</span>
+          <span id="modeBadge">NORMAL</span>
+        </div>
+      </div>
+
+      <div id="pcHintBadge" class="bg-black/60 px-3 py-2 rounded-xl border border-white/10 text-[11px] sm:text-xs text-zinc-200">
+        A / D: Move · Space: Jump · Mouse / Click: Spray · Q / E: Medkit
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Up Modal -->
+  <div id="levelUpOverlay" class="overlay hidden">
+    <div class="panel max-w-2xl space-y-4">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-sky-400 font-bold">Level Up!</div>
+        <h2 id="levelUpTitle" class="text-2xl font-black mt-0.5">Choose an Upgrade</h2>
+        <p class="text-xs text-zinc-400 mt-0.5">Fight is paused while you pick.</p>
+      </div>
+      <div id="upgradeChoices" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Cutscene Bar -->
+  <div id="cutsceneBar" class="hidden">
+    <div id="cutsceneSpeaker" class="text-xs font-bold uppercase tracking-wider text-rose-400 mb-1">pregnant man</div>
+    <div id="cutsceneText" class="text-base sm:text-lg font-medium text-white"></div>
+    <div class="mt-3 flex items-center justify-between text-xs text-zinc-400">
+      <span>Press Space or Click to advance</span>
+      <button id="skipCutsceneBtn" class="btn btn-secondary py-1 px-3 text-xs">Skip</button>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="startOverlay" class="overlay">
+    <div class="panel space-y-5">
+      <div>
+        <div class="text-xs uppercase tracking-widest text-rose-400 font-bold">Lab Platformer Bossfight</div>
+        <h1 class="text-3xl font-black tracking-tight mt-1">tom spider?</h1>
+        <p class="text-sm text-zinc-300 mt-1">Anti-spider spray (25 DPS). Platforms around the lab. Don't let him catch you.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="pickPcBtn" class="btn btn-secondary selected text-left">
+          <div class="text-sm font-black">PC</div>
+          <div class="text-xs text-zinc-300 font-normal">A/D move, Space jump, Mouse spray</div>
+        </button>
+        <button id="pickMobileBtn" class="btn btn-secondary text-left">
+          <div class="text-sm font-black">Mobile</div>
+          <div class="text-xs text-zinc-300 font-normal">On-screen touch controls</div>
+        </button>
+      </div>
+
+      <div id="pcKeybindBox" class="bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-zinc-200 flex items-center justify-between gap-3">
+        <div>
+          <span class="font-bold text-white">Keybinds:</span> A/D Move · Space Jump · Left Click Spray · Q/E Medkit
+        </div>
+        <button id="proceedPcBtn" class="btn btn-primary py-1.5 px-3 text-xs">Proceed</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="modeNormalBtn" class="btn btn-secondary mode-btn selected text-left">
+          <div class="text-sm font-black">Normal Mode</div>
+          <div class="text-xs text-zinc-300 font-normal">2000 HP · 1 Medkit · Regen</div>
+        </button>
+        <button id="modeHardBtn" class="btn btn-secondary mode-btn text-left">
+          <div class="text-sm font-black">Hard Mode</div>
+          <div class="text-xs text-zinc-300 font-normal">3000 HP · No Medkits · Enrage @ 1000</div>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <button id="startBtn" class="btn btn-primary flex-1">Enter Lab</button>
+        <button id="achievementsBtn" class="btn btn-secondary">Achievements</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal -->
+  <div id="achievementsOverlay" class="overlay hidden">
+    <div class="panel max-h-[85vh] flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-black">Achievements</h2>
+          <div id="achievementsSummary" class="text-xs text-zinc-400 mt-0.5">0 / 10 Unlocked</div>
+        </div>
+        <button id="closeAchievementsBtn" class="btn btn-secondary py-1.5 px-3 text-sm">Close</button>
+      </div>
+      <ul id="achievementsList" class="space-y-2 overflow-y-auto pr-1"></ul>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="panel text-center space-y-4">
+      <h2 id="endTitle" class="text-4xl font-black">you win!</h2>
+      <p id="endSubtitle" class="text-sm text-zinc-300">tom spider? has been defeated.</p>
+      <div class="flex justify-center gap-3 pt-2">
+        <button id="lobbyBtn" class="btn btn-primary">Lobby</button>
+        <button id="endAchievementsBtn" class="btn btn-secondary">Achievements</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Touch Controls -->
+  <div id="touchControls" class="hidden">
+    <button id="touchLeft" class="touch-btn left-4 w-16 h-16 text-lg">◀</button>
+    <button id="touchRight" class="touch-btn left-24 w-16 h-16 text-lg">▶</button>
+    <button id="touchJump" class="touch-btn right-44 w-20 h-16 text-sm">JUMP</button>
+    <button id="touchSpray" class="touch-btn right-24 w-20 h-16 text-sm bg-sky-500/30">SPRAY</button>
+    <button id="touchMedkit" class="touch-btn right-4 w-16 h-16 text-xs text-emerald-300">MED</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- DOM ---
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const hud = document.getElementById('hud');
+      const bossLabel = document.getElementById('bossLabel');
+      const bossHpText = document.getElementById('bossHpText');
+      const bossHpBar = document.getElementById('bossHpBar');
+      const playerHpText = document.getElementById('playerHpText');
+      const playerHpBar = document.getElementById('playerHpBar');
+      const medkitText = document.getElementById('medkitText');
+      const modeBadge = document.getElementById('modeBadge');
+      const pcHintBadge = document.getElementById('pcHintBadge');
+      const expBar = document.getElementById('expBar');
+      const levelText = document.getElementById('levelText');
+      const levelUpOverlay = document.getElementById('levelUpOverlay');
+      const levelUpTitle = document.getElementById('levelUpTitle');
+      const upgradeChoices = document.getElementById('upgradeChoices');
+
+      const cutsceneBar = document.getElementById('cutsceneBar');
+      const cutsceneSpeaker = document.getElementById('cutsceneSpeaker');
+      const cutsceneText = document.getElementById('cutsceneText');
+      const skipCutsceneBtn = document.getElementById('skipCutsceneBtn');
+      const cutsceneFlash = document.getElementById('cutsceneFlash');
+      const winWhiteFade = document.getElementById('winWhiteFade');
+
+      const cheatBanner = document.getElementById('cheatBanner');
+      const toastContainer = document.getElementById('toastContainer');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const pickPcBtn = document.getElementById('pickPcBtn');
+      const pickMobileBtn = document.getElementById('pickMobileBtn');
+      const pcKeybindBox = document.getElementById('pcKeybindBox');
+      const proceedPcBtn = document.getElementById('proceedPcBtn');
+      const modeNormalBtn = document.getElementById('modeNormalBtn');
+      const modeHardBtn = document.getElementById('modeHardBtn');
+      const startBtn = document.getElementById('startBtn');
+      const achievementsBtn = document.getElementById('achievementsBtn');
+
+      const achievementsOverlay = document.getElementById('achievementsOverlay');
+      const achievementsList = document.getElementById('achievementsList');
+      const achievementsSummary = document.getElementById('achievementsSummary');
+      const closeAchievementsBtn = document.getElementById('closeAchievementsBtn');
+
+      const endOverlay = document.getElementById('endOverlay');
+      const endTitle = document.getElementById('endTitle');
+      const endSubtitle = document.getElementById('endSubtitle');
+      const lobbyBtn = document.getElementById('lobbyBtn');
+      const endAchievementsBtn = document.getElementById('endAchievementsBtn');
+
+      const touchControls = document.getElementById('touchControls');
+      const touchLeft = document.getElementById('touchLeft');
+      const touchRight = document.getElementById('touchRight');
+      const touchJump = document.getElementById('touchJump');
+      const touchSpray = document.getElementById('touchSpray');
+      const touchMedkit = document.getElementById('touchMedkit');
+
+      // --- Achievements ---
+      const ACH_KEY = 'tom_spider_platformer_ach_v1';
+      const ACH_DEFS = [
+        { id: 'gg', name: 'GG!', stars: 1, desc: 'beat the game' },
+        { id: 'are_you_here', name: 'are you... here?', stars: 2, desc: 'stand still for 1 minute without dying' },
+        { id: 'guess_works', name: 'I Guess That Works.', stars: 2, desc: 'beat the game in easy mode with cheat mode activated' },
+        { id: 'gg_hard', name: 'GG! electric boogalo', stars: 3, desc: 'beat the game in hard mode' },
+        { id: 'last_breath', name: 'Last Breath', stars: 3, desc: 'get to 1 hp and use a medkit' },
+        { id: 'cheater', name: 'CHEATER!', stars: 3, desc: 'activate cheat mode' },
+        { id: 'not_so_hard', name: 'Not So Hard Now.', stars: 3, desc: 'beat the game in hard mode with cheat mode activated' },
+        { id: 'special_gui', name: 'Special Gui Achievement', stars: 4, desc: 'survive 67 seconds without taking or dealing any damage while the boss is at 67 hp' },
+        { id: 'level_10', name: 'Maxed Out', stars: 4, desc: 'reach level 10' },
+        { id: 'special_gui_hard', name: 'Special Gui... Wait Again?', stars: 5, desc: 'survive 67 seconds without taking or dealing any damage while the boss is at 67 hp, in hard mode' },
+        { id: 'secret_ending', name: 'Secret Ending', stars: 6, purple: true, desc: '???' },
+        { id: 'super_secret_ending', name: 'Super Secret Ending', stars: 7, purple: true, desc: '???' }
+      ];
+
+      let unlocked = [];
+      try {
+        const raw = localStorage.getItem(ACH_KEY);
+        if (raw) unlocked = JSON.parse(raw) || [];
+      } catch (_) {}
+
+      function saveUnlocked() {
+        try { localStorage.setItem(ACH_KEY, JSON.stringify(unlocked)); } catch (_) {}
+      }
+
+      function showToast(def) {
+        if (!toastContainer) return;
+        const el = document.createElement('div');
+        el.className = 'toast';
+        const starColor = def.purple ? 'text-purple-400' : 'text-amber-300';
+        el.innerHTML = `<div class="text-xs font-bold ${starColor}">Achievement Unlocked · ${'★'.repeat(def.stars)}</div><div class="text-sm font-black text-white mt-0.5">${def.name}</div>`;
+        toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.35s ease';
+          setTimeout(() => el.remove(), 380);
+        }, 3200);
+      }
+
+      function unlockAchievement(id) {
+        if (unlocked.includes(id)) return;
+        const def = ACH_DEFS.find((d) => d.id === id);
+        if (!def) return;
+        unlocked.push(id);
+        saveUnlocked();
+        showToast(def);
+        renderAchievements();
+      }
+
+      function renderAchievements() {
+        const sorted = [...ACH_DEFS].sort((a, b) => a.stars - b.stars || a.name.localeCompare(b.name));
+        achievementsSummary.textContent = `${unlocked.length} / ${ACH_DEFS.length} Unlocked`;
+        achievementsList.innerHTML = sorted.map((def) => {
+          const isUnlocked = unlocked.includes(def.id);
+          const starCls = def.purple ? 'ach-stars purple' : 'ach-stars';
+          return `
+            <li class="ach-item ${isUnlocked ? 'unlocked' : ''}">
+              <div>
+                <div class="ach-title">${def.name}</div>
+                <div class="ach-desc">${def.desc}</div>
+              </div>
+              <div>
+                <div class="${starCls}">${'★'.repeat(def.stars)}</div>
+                <div class="ach-status">${isUnlocked ? 'Unlocked' : 'Locked'}</div>
+              </div>
+            </li>
+          `;
+        }).join('');
+      }
+
+      // --- Web Audio (DOOM Synth, Quiet Spray, Yippee, Pulse) ---
+      let audioCtx = null;
+      let musicTimer = null;
+      let musicStep = 0;
+      let musicActive = false;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playSprayTick() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const bufSize = Math.floor(ac.sampleRate * 0.045);
+        const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        const filter = ac.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = state.cheatActive ? 4200 : 2800;
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0.018, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        src.start(now);
+      }
+
+      function playHurtSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(185, now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      function playYippeeSound() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'triangle';
+          const t = now + i * 0.08;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.15, t + 0.12);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(t);
+          osc.stop(t + 0.24);
+        });
+      }
+
+      function playEndSecretPulse() {
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(196, now);
+        osc.frequency.exponentialRampToValueAtTime(98, now + 0.32);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }
+
+      function triggerDoomStep() {
+        if (!musicActive || state.phase !== 'fight') return;
+        const ac = ensureAudio();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const pitchMult = state.cheatActive ? 1.5 : (boss.enraged ? 1.14 : 1.0);
+        const riff = [55, 55, 65.41, 55, 73.42, 65.41, 82.41, 73.42];
+        const osc = ac.createOscillator();
+        const filter = ac.createBiquadFilter();
+        const gain = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(riff[musicStep % riff.length] * pitchMult, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(state.cheatActive ? 2300 : (boss.enraged ? 1400 : 920), now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+        musicStep++;
+      }
+
+      function rescheduleMusic() {
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        if (!musicActive) return;
+        const interval = state.cheatActive ? 75 : (boss.enraged ? 124 : 152);
+        musicTimer = setInterval(triggerDoomStep, interval);
+      }
+
+      function setMusic(enabled) {
+        musicActive = enabled;
+        if (enabled) {
+          ensureAudio();
+          triggerDoomStep();
+          rescheduleMusic();
+        } else if (musicTimer) {
+          clearInterval(musicTimer);
+          musicTimer = null;
+        }
+      }
+
+      // --- World & Entities ---
+      const WORLD_W = 2000;
+      const WORLD_H = 1000;
+      const FLOOR_Y = 880;
+      const GRAVITY = 1480;
+
+      const PLATFORMS = [
+        { x: 160, y: 795, w: 170, h: 22 },
+        { x: 560, y: 745, w: 170, h: 22 },
+        { x: 1020, y: 775, w: 170, h: 22 },
+        { x: 1460, y: 735, w: 170, h: 22 },
+        { x: 1780, y: 805, w: 160, h: 22 },
+        { x: 350, y: 635, w: 160, h: 22 },
+        { x: 800, y: 595, w: 165, h: 22 },
+        { x: 1260, y: 615, w: 165, h: 22 },
+        { x: 1660, y: 585, w: 160, h: 22 }
+      ];
+
+      const CUTSCENE_LINES = [
+        { speaker: 'pregnant man', text: 'Hey Dude!' },
+        { speaker: 'pregnant man', text: "Gosh, You're Finally Awake." },
+        { speaker: 'pregnant man', text: 'Here, I Have Something To Show You!' },
+        { speaker: 'pregnant man', text: 'This, Is My Lab.' },
+        { speaker: 'pregnant man', text: 'Why Is This Important?' },
+        { speaker: 'pregnant man', text: 'Well, Tom Spider Was Messing Around Here Earlier...' },
+        { speaker: 'pregnant man', text: "He's Not Tom Spider Anymore." },
+        { speaker: 'pregnant man', text: 'Good Luck!' }
+      ];
+
+      const state = {
+        phase: 'menu',
+        mobileMode: false,
+        hardMode: false,
+        diabolicalMode: false,
+        cheatActive: false,
+        cutsceneCheatPressed: false,
+        secretEndingArmed: false,
+        secretTriggered: false,
+        cutsceneIndex: 0,
+        cutsceneRevealMap: false,
+        cheatSeq: [],
+        camX: WORLD_W / 2,
+        camY: FLOOR_Y - 220,
+        shake: 0,
+        elapsed: 0,
+        stillTimer: 0,
+        lastDamageActionTime: 0,
+        specialGuiTimer: 0,
+        noDamageTimer: 0,
+        regenTickTimer: 0,
+        winTimer: 0,
+        yippeePlayed: false,
+        diabolicalFlickerTimer: 0,
+        endIdleTimer: 0,
+        endSecretActive: false,
+        endSecretTimer: 0,
+        endSecretSoundTimer: 0,
+        cutsceneLockIndex: -1,
+        cutsceneLockTimer: 0,
+        cutsceneFlickerClock: 0,
+        level: 1,
+        exp: 0,
+        bonusDamage: 0,
+        damageMult: 1,
+        fireRateBonus: 0,
+        shotgunEnabled: false,
+        doubleJumpEnabled: false,
+        jumpsUsed: 0,
+        freeCheatActive: false,
+        levelUpPending: false
+      };
+
+      const keys = Object.create(null);
+      const pointer = { x: 0, y: 0, down: false };
+
+      const player = {
+        x: 420,
+        y: FLOOR_Y - 64,
+        w: 36,
+        h: 64,
+        vx: 0,
+        vy: 0,
+        hp: 100,
+        maxHp: 100,
+        medkits: 1,
+        invuln: 0,
+        onGround: false,
+        facing: 1,
+        walkCycle: 0,
+        aimAngle: 0,
+        sprayCooldown: 0,
+        spraySoundCooldown: 0
+      };
+
+      const boss = {
+        x: 1520,
+        y: FLOOR_Y - 90,
+        w: 150,
+        h: 90,
+        vx: 0,
+        vy: 0,
+        hp: 2000,
+        maxHp: 2000,
+        enraged: false,
+        stunTimer: 0,
+        stunDamage: 0,
+        shakeTimer: 0,
+        redWebPending: false,
+        redWebTimer: 13,
+        jumpTimer: 4.5,
+        volleyTimer: 2.2,
+        leapState: 'none',
+        leapTimer: 0,
+        leapCooldown: 17,
+        leapMarkers: [],
+        leapLandingIdx: 0
+      };
+
+      let sprays = [];
+      let webs = [];
+      let spiders = [];
+      let nests = [];
+      let medkitDrops = [];
+      let confetti = [];
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const UPGRADE_POOL = [
+        { id: 'dmg_1', name: '+1 Damage', rarity: 'Common', weight: 20, color: 'text-zinc-200', desc: '+1 base spray damage.' },
+        { id: 'rate_1', name: '+1 Fire Rate', rarity: 'Common', weight: 20, color: 'text-zinc-200', desc: 'Faster spray ticks.' },
+        { id: 'hp_25', name: '+25 Max HP', rarity: 'Common', weight: 20, color: 'text-emerald-300', desc: '+25 max HP and heal 25 HP.' },
+        { id: 'dmg_3', name: '+3 Damage', rarity: 'Rare', weight: 10, color: 'text-sky-300', desc: '+3 base spray damage.' },
+        { id: 'rate_3', name: '+3 Fire Rate', rarity: 'Rare', weight: 10, color: 'text-sky-300', desc: 'Much faster spray ticks.' },
+        { id: 'hp_100', name: '+100 Max HP', rarity: 'Rare', weight: 10, color: 'text-emerald-300', desc: '+100 max HP and heal 100 HP.' },
+        { id: 'shotgun', name: 'Shotgun', rarity: 'Epic', weight: 3, color: 'text-amber-300', desc: 'Shoots 3 pellets (0.75x dmg each).' },
+        { id: 'dmg_2x', name: '2x Damage', rarity: 'Epic', weight: 3, color: 'text-amber-300', desc: 'Doubles your damage & EXP/dmg ratio.' },
+        { id: 'double_jump', name: 'Double Jump', rarity: 'Epic', weight: 3, color: 'text-amber-300', desc: 'Jump once more in mid-air.' },
+        { id: 'free_cheat', name: 'Free Cheat Mode', rarity: 'Mythic', weight: 1, color: 'text-fuchsia-400', desc: '100x damage & +900 HP (no cheat ach).' }
+      ];
+
+      function expNeededForLevel(lvl) {
+        return 100 * Math.pow(2, Math.max(1, lvl) - 1);
+      }
+
+      function pickWeightedUpgrade() {
+        const total = UPGRADE_POOL.reduce((sum, u) => sum + u.weight, 0);
+        let roll = Math.random() * total;
+        for (const u of UPGRADE_POOL) {
+          roll -= u.weight;
+          if (roll <= 0) return u;
+        }
+        return UPGRADE_POOL[0];
+      }
+
+      function openLevelUpChoices() {
+        if (state.phase !== 'fight' || state.levelUpPending) return;
+        state.levelUpPending = true;
+        pointer.down = false;
+        keys['touchSpray'] = false;
+
+        const choices = [];
+        const usedIds = new Set();
+        while (choices.length < 3 && usedIds.size < UPGRADE_POOL.length) {
+          const pick = pickWeightedUpgrade();
+          if (!usedIds.has(pick.id)) {
+            usedIds.add(pick.id);
+            choices.push(pick);
+          }
+        }
+
+        levelUpTitle.textContent = `Level ${state.level} Reached — Choose an Upgrade`;
+        upgradeChoices.innerHTML = '';
+        for (const u of choices) {
+          const btn = document.createElement('button');
+          btn.className = 'upgrade-card flex flex-col justify-between gap-2';
+          btn.innerHTML = `
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider ${u.color}">${u.rarity} · ${u.weight}%</div>
+              <div class="text-base font-black text-white mt-0.5">${u.name}</div>
+              <div class="text-xs text-zinc-300 mt-1">${u.desc}</div>
+            </div>
+          `;
+          btn.addEventListener('click', () => applyUpgrade(u));
+          upgradeChoices.appendChild(btn);
+        }
+        levelUpOverlay.classList.remove('hidden');
+      }
+
+      function applyUpgrade(u) {
+        if (u.id === 'dmg_1') state.bonusDamage += 1;
+        else if (u.id === 'rate_1') state.fireRateBonus += 1;
+        else if (u.id === 'hp_25') {
+          player.maxHp += 25;
+          player.hp = Math.min(player.maxHp, player.hp + 25);
+        } else if (u.id === 'dmg_3') state.bonusDamage += 3;
+        else if (u.id === 'rate_3') state.fireRateBonus += 3;
+        else if (u.id === 'hp_100') {
+          player.maxHp += 100;
+          player.hp = Math.min(player.maxHp, player.hp + 100);
+        } else if (u.id === 'shotgun') {
+          state.shotgunEnabled = true;
+        } else if (u.id === 'dmg_2x') {
+          state.damageMult *= 2;
+        } else if (u.id === 'double_jump') {
+          state.doubleJumpEnabled = true;
+        } else if (u.id === 'free_cheat') {
+          state.freeCheatActive = true;
+          player.maxHp += 900;
+          player.hp = Math.min(player.maxHp, player.hp + 900);
+        }
+
+        levelUpOverlay.classList.add('hidden');
+        state.levelUpPending = false;
+        syncHud();
+        if (state.level < 10 && state.exp >= expNeededForLevel(state.level)) {
+          state.exp = 0;
+          state.level += 1;
+          if (state.level >= 10) unlockAchievement('level_10');
+          openLevelUpChoices();
+        }
+      }
+
+      function grantExpFromDamage(rawDamage) {
+        if (state.cheatActive || state.level >= 10) return;
+        const expPerDmg = state.damageMult * (state.freeCheatActive ? 100 : 1);
+        state.exp += rawDamage * expPerDmg;
+        let leveled = false;
+        while (state.level < 10 && state.exp >= expNeededForLevel(state.level)) {
+          state.exp = 0;
+          state.level += 1;
+          leveled = true;
+        }
+        if (state.level >= 10) {
+          state.level = 10;
+          state.exp = 0;
+          unlockAchievement('level_10');
+        }
+        syncHud();
+        if (leveled) openLevelUpChoices();
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // --- Cheat Code ("d d a space a d space d d a space a d space") ---
+      const CHEAT_CODE = ['d', 'd', 'a', ' ', 'a', 'd', ' ', 'd', 'd', 'a', ' ', 'a', 'd', ' '];
+      function pushCheatKey(k) {
+        state.cheatSeq.push(k);
+        if (state.cheatSeq.length > CHEAT_CODE.length) state.cheatSeq.shift();
+        if (!CHEAT_CODE.every((c, i) => state.cheatSeq[i] === c)) return;
+        state.cheatSeq = [];
+
+        if (state.phase === 'cutscene') {
+          state.cutsceneCheatPressed = true;
+          showToast({ name: '???', stars: 1, purple: false });
+          return;
+        }
+        if (state.phase === 'win') {
+          if (state.secretEndingArmed && !state.secretTriggered) {
+            state.secretTriggered = true;
+            state.diabolicalFlickerTimer = 3.2;
+            endTitle.textContent = 'you loose!';
+            endTitle.classList.add('secret-flicker');
+            endSubtitle.textContent = 'Something broke...';
+          }
+          return;
+        }
+        if (state.phase === 'fight') {
+          state.cheatActive = true;
+          cheatBanner.classList.remove('hidden');
+          unlockAchievement('cheater');
+          rescheduleMusic();
+        }
+      }
+
+      function syncHud() {
+        const bPct = Math.max(0, (boss.hp / boss.maxHp) * 100);
+        if (bossHpBar) bossHpBar.style.width = `${bPct}%`;
+        if (bossHpText) bossHpText.textContent = `${Math.ceil(boss.hp)} / ${boss.maxHp}`;
+        const baseName = state.diabolicalMode ? 'DIABOLICAL tom spider?' : 'tom spider?';
+        if (bossLabel) bossLabel.textContent = boss.enraged ? `ENRAGED ${baseName}` : baseName;
+
+        const pPct = Math.max(0, (player.hp / player.maxHp) * 100);
+        if (playerHpBar) playerHpBar.style.width = `${pPct}%`;
+        if (playerHpText) playerHpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+        if (medkitText) medkitText.textContent = state.hardMode ? 'Medkits: NONE' : `Medkits: ${player.medkits}`;
+        if (modeBadge) modeBadge.textContent = state.diabolicalMode ? 'DIABOLICAL' : (state.hardMode ? 'HARD' : 'NORMAL');
+
+        const req = expNeededForLevel(state.level);
+        const pct = state.level >= 10 ? 100 : Math.max(0, Math.min(100, (state.exp / req) * 100));
+        if (expBar) expBar.style.width = `${pct}%`;
+        if (levelText) {
+          levelText.textContent = state.level >= 10
+            ? 'Lv. 10 (MAX)'
+            : `Lv. ${state.level} · EXP ${Math.floor(state.exp)}/${req}`;
+        }
+      }
+
+      function useMedkit() {
+        if (state.phase !== 'fight' || state.hardMode || player.medkits <= 0 || player.hp >= player.maxHp) return;
+        const wasOne = Math.ceil(player.hp) === 1;
+        player.medkits -= 1;
+        player.hp = Math.min(player.maxHp, player.hp + 45);
+        if (wasOne) unlockAchievement('last_breath');
+        syncHud();
+      }
+
+      function damagePlayer(amount) {
+        if (state.phase !== 'fight' || state.levelUpPending || player.invuln > 0) return;
+        const mult = state.diabolicalMode ? 1.5 : 1;
+        player.hp = Math.max(0, player.hp - amount * mult);
+        player.invuln = 0.65;
+        state.noDamageTimer = 0;
+        state.regenTickTimer = 0;
+        state.lastDamageActionTime = state.elapsed;
+        state.specialGuiTimer = 0;
+        state.shake = Math.max(state.shake, 12);
+        playHurtSound();
+        syncHud();
+
+        if (player.hp <= 0) {
+          state.phase = 'lose';
+          setMusic(false);
+          hud.classList.add('hidden');
+          touchControls.classList.add('hidden');
+          levelUpOverlay.classList.add('hidden');
+          resetEndIdleSecret();
+          endTitle.textContent = 'you loose!';
+          endTitle.classList.remove('secret-flicker');
+          endSubtitle.textContent = state.diabolicalMode
+            ? 'DIABOLICAL tom spider? overwhelmed you.'
+            : 'tom spider? got you.';
+          endOverlay.classList.remove('hidden');
+        }
+      }
+
+      function spawnSpider(x, y, opts = {}) {
+        spiders.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 120,
+          vy: -160,
+          w: opts.strongTiny ? 24 : 18,
+          h: opts.strongTiny ? 16 : 12,
+          hp: opts.strongTiny ? 26 : 14,
+          speed: opts.strongTiny ? 150 : 120,
+          dropsMedkit: state.hardMode ? false : Boolean(opts.dropsMedkit),
+          contactCooldown: 0
+        });
+      }
+
+      function fireRedWeb360() {
+        boss.shakeTimer = 0;
+        boss.redWebPending = false;
+        boss.stunTimer = 4.2;
+        boss.stunDamage = 0;
+
+        const count = 16;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count;
+          webs.push({
+            x: boss.x,
+            y: boss.y - 30,
+            vx: Math.cos(ang) * 260,
+            vy: Math.sin(ang) * 260,
+            radius: 12,
+            damage: 20,
+            red: true,
+            life: 3.2
+          });
+        }
+
+        const spiderCount = state.hardMode ? 2 : 1;
+        for (let i = 0; i < spiderCount; i++) {
+          spawnSpider(boss.x + (i - 0.5) * 40, boss.y - 40, { dropsMedkit: true });
+        }
+        boss.redWebTimer = 22;
+      }
+
+      function startLeapAttack() {
+        boss.leapState = 'up';
+        boss.leapTimer = 0.8;
+        boss.leapMarkers = [];
+        const spots = [340, 680, 1000, 1320, 1660];
+        for (const sx of spots) {
+          boss.leapMarkers.push({ x: sx, y: FLOOR_Y - 12, yellow: false });
+        }
+        boss.leapLandingIdx = Math.floor(Math.random() * boss.leapMarkers.length);
+        boss.leapMarkers[boss.leapLandingIdx].yellow = true;
+      }
+
+      function resetEndIdleSecret() {
+        state.endIdleTimer = 0;
+        state.endSecretActive = false;
+        state.endSecretTimer = 0;
+        state.endSecretSoundTimer = 0;
+        state.level = 1;
+        state.exp = 0;
+        state.bonusDamage = 0;
+        state.damageMult = 1;
+        state.fireRateBonus = 0;
+        state.shotgunEnabled = false;
+        state.doubleJumpEnabled = false;
+        state.jumpsUsed = 0;
+        state.freeCheatActive = false;
+        state.levelUpPending = false;
+        levelUpOverlay.classList.add('hidden');
+        endSubtitle.classList.remove('hidden');
+        lobbyBtn.classList.remove('hidden');
+        endAchievementsBtn.classList.remove('hidden');
+        if (state.phase === 'win' && !state.secretTriggered) {
+          endTitle.textContent = 'you win!';
+          endTitle.classList.remove('secret-flicker', 'text-xl', 'sm:text-2xl', 'leading-relaxed');
+          endTitle.classList.add('text-4xl');
+        }
+      }
+
+      function startVictory() {
+        state.phase = 'win_fade';
+        setMusic(false);
+        hud.classList.add('hidden');
+        touchControls.classList.add('hidden');
+        state.winTimer = 0;
+        state.yippeePlayed = false;
+        confetti = [];
+        for (let i = 0; i < 140; i++) {
+          confetti.push({
+            x: Math.random() * window.innerWidth,
+            y: -Math.random() * window.innerHeight,
+            vx: (Math.random() - 0.5) * 90,
+            vy: 90 + Math.random() * 170,
+            size: 6 + Math.random() * 7,
+            color: ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#c084fc'][i % 5],
+            rot: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resetFight(diabolical = false) {
+        state.diabolicalMode = diabolical;
+        state.cheatActive = false;
+        state.elapsed = 0;
+        state.stillTimer = 0;
+        state.noDamageTimer = 0;
+        state.regenTickTimer = 0;
+        state.specialGuiTimer = 0;
+        state.lastDamageActionTime = 0;
+        state.shake = 0;
+        if (cheatBanner) cheatBanner.classList.add('hidden');
+        if (winWhiteFade) winWhiteFade.style.opacity = '0';
+
+        player.x = 420;
+        player.y = FLOOR_Y - player.h;
+        player.vx = 0;
+        player.vy = 0;
+        player.hp = 100;
+        player.maxHp = 100;
+        player.medkits = state.hardMode ? 0 : 1;
+        player.invuln = 0;
+        player.sprayCooldown = 0;
+
+        boss.x = 1520;
+        boss.y = FLOOR_Y - 90;
+        boss.vx = 0;
+        boss.vy = 0;
+        boss.maxHp = diabolical ? 10000 : (state.hardMode ? 3000 : 2000);
+        boss.hp = boss.maxHp;
+        boss.enraged = false;
+        boss.stunTimer = 0;
+        boss.stunDamage = 0;
+        boss.shakeTimer = 0;
+        boss.redWebPending = false;
+        boss.redWebTimer = 13;
+        boss.jumpTimer = 4.5;
+        boss.volleyTimer = 2.2;
+        boss.leapState = 'none';
+        boss.leapTimer = 0;
+        boss.leapCooldown = 17;
+        boss.leapMarkers = [];
+
+        sprays = [];
+        webs = [];
+        spiders = [];
+        nests = [];
+        medkitDrops = [];
+        syncHud();
+      }
+
+      function beginFight(diabolical = false) {
+        resetFight(diabolical);
+        state.phase = 'fight';
+        hud.classList.remove('hidden');
+        if (state.mobileMode) touchControls.classList.remove('hidden');
+        setMusic(true);
+      }
+
+      function showCutsceneLine() {
+        const line = CUTSCENE_LINES[state.cutsceneIndex];
+        if (!line) { beginFight(false); return; }
+        state.cutsceneRevealMap = state.cutsceneIndex >= 3;
+        cutsceneSpeaker.textContent = line.speaker;
+        cutsceneText.textContent = line.text;
+        cutsceneText.classList.remove('secret-flicker');
+        const locked = state.cutsceneIndex === state.cutsceneLockIndex && state.cutsceneLockTimer > 0;
+        skipCutsceneBtn.disabled = locked;
+        skipCutsceneBtn.classList.toggle('opacity-40', locked);
+        cutsceneBar.classList.remove('hidden');
+      }
+
+      function advanceCutscene() {
+        if (state.phase !== 'cutscene') return;
+        if (state.cutsceneIndex === state.cutsceneLockIndex && state.cutsceneLockTimer > 0) return;
+        state.cutsceneIndex += 1;
+        if (state.cutsceneIndex >= CUTSCENE_LINES.length) {
+          cutsceneBar.classList.add('hidden');
+          cutsceneText.classList.remove('secret-flicker');
+          skipCutsceneBtn.disabled = false;
+          skipCutsceneBtn.classList.remove('opacity-40');
+          cutsceneFlash.style.transition = 'none';
+          cutsceneFlash.style.opacity = '1';
+          void cutsceneFlash.offsetWidth;
+          cutsceneFlash.style.transition = 'opacity 1.35s ease-out';
+          cutsceneFlash.style.opacity = '0';
+          beginFight(false);
+        } else {
+          showCutsceneLine();
+        }
+      }
+
+      function returnToLobby() {
+        const wasSecretTriggered = state.secretTriggered;
+        const wasDiabolicalClear = state.diabolicalMode && state.phase === 'win';
+        state.secretTriggered = false;
+        state.secretEndingArmed = false;
+        state.diabolicalMode = false;
+        state.phase = 'menu';
+        setMusic(false);
+        hud.classList.add('hidden');
+        touchControls.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+        winWhiteFade.style.opacity = '0';
+        resetEndIdleSecret();
+        startOverlay.classList.remove('hidden');
+        if (wasSecretTriggered) unlockAchievement('secret_ending');
+        if (wasDiabolicalClear) unlockAchievement('super_secret_ending');
+      }
+
+      function stepPlatformerBody(body, dt, isPlayer) {
+        body.vy += GRAVITY * dt;
+        body.x += body.vx * dt;
+        body.x = Math.max(24, Math.min(WORLD_W - 24 - body.w, body.x));
+
+        const prevBottom = body.y + body.h;
+        body.y += body.vy * dt;
+        body.onGround = false;
+
+        if (body.vy >= 0) {
+          for (const p of PLATFORMS) {
+            const overlapX = body.x + body.w > p.x + 4 && body.x < p.x + p.w - 4;
+            if (overlapX && prevBottom <= p.y + 12 && body.y + body.h >= p.y) {
+              body.y = p.y - body.h;
+              body.vy = 0;
+              body.onGround = true;
+            }
+          }
+        }
+
+        if (body.y + body.h >= FLOOR_Y) {
+          body.y = FLOOR_Y - body.h;
+          body.vy = 0;
+          body.onGround = true;
+          if (isPlayer) state.jumpsUsed = 0;
+        }
+        if (isPlayer && body.onGround) state.jumpsUsed = 0;
+        if (isPlayer && body.y < 20) {
+          body.y = 20;
+          if (body.vy < 0) body.vy = 0;
+        }
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+
+        if (state.phase === 'cutscene' && state.cutsceneIndex === state.cutsceneLockIndex && state.cutsceneLockTimer > 0) {
+          state.cutsceneLockTimer = Math.max(0, state.cutsceneLockTimer - dt);
+          state.cutsceneFlickerClock += dt;
+          const baseLine = CUTSCENE_LINES[state.cutsceneIndex];
+          const cyclePos = state.cutsceneFlickerClock % 2;
+          const showRiddle = cyclePos >= 1 && cyclePos < 2;
+          cutsceneText.textContent = showRiddle
+            ? 'At the end of the line, a minute await and answer riddle mine'
+            : baseLine.text;
+          cutsceneText.classList.toggle('secret-flicker', showRiddle);
+          skipCutsceneBtn.disabled = true;
+          skipCutsceneBtn.classList.add('opacity-40');
+          if (state.cutsceneLockTimer <= 0) {
+            state.cutsceneLockIndex = -1;
+            cutsceneText.textContent = baseLine.text;
+            cutsceneText.classList.remove('secret-flicker');
+            skipCutsceneBtn.disabled = false;
+            skipCutsceneBtn.classList.remove('opacity-40');
+          }
+        }
+
+        if (state.phase === 'win_fade') {
+          state.winTimer += dt;
+          winWhiteFade.style.opacity = String(Math.min(1, state.winTimer / 3.2));
+          if (state.winTimer >= 3.2) {
+            state.phase = 'win';
+            if (!state.yippeePlayed) {
+              state.yippeePlayed = true;
+              playYippeeSound();
+            }
+            const wasDiabolical = state.diabolicalMode;
+            state.secretEndingArmed = state.hardMode && state.cutsceneCheatPressed && !state.cheatActive;
+            unlockAchievement('gg');
+            if (wasDiabolical) unlockAchievement('super_secret_ending');
+            if (state.hardMode) {
+              unlockAchievement('gg_hard');
+              if (state.cheatActive) unlockAchievement('not_so_hard');
+            } else if (state.cheatActive) {
+              unlockAchievement('guess_works');
+            }
+            resetEndIdleSecret();
+            if (wasDiabolical) {
+              endTitle.textContent = 'the answer is "d d a space a d space, twice" btw.';
+              endTitle.classList.remove('secret-flicker', 'text-4xl');
+              endTitle.classList.add('text-2xl', 'sm:text-3xl', 'leading-snug');
+              endSubtitle.textContent = 'DIABOLICAL tom spider? has been defeated.';
+            } else {
+              endSubtitle.textContent = state.hardMode ? 'You conquered Hard Mode!' : 'tom spider? has been defeated.';
+            }
+            endOverlay.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (state.phase === 'win') {
+          for (const c of confetti) {
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            c.rot += 3.5 * dt;
+            if (c.y > window.innerHeight + 20) { c.y = -20; c.x = Math.random() * window.innerWidth; }
+          }
+
+          if (state.diabolicalFlickerTimer > 0) {
+            state.diabolicalFlickerTimer -= dt;
+            if (state.diabolicalFlickerTimer <= 0) {
+              endOverlay.classList.add('hidden');
+              endTitle.classList.remove('secret-flicker');
+              beginFight(true);
+              return;
+            }
+          }
+
+          const movingInput = Boolean(keys['a'] || keys['d'] || keys[' ']);
+          if (movingInput) { resetEndIdleSecret(); return; }
+
+          if (!state.endSecretActive) {
+            state.endIdleTimer += dt;
+            if (state.endIdleTimer >= 60) {
+              state.endSecretActive = true;
+              state.endSecretTimer = 5;
+              state.endSecretSoundTimer = 0;
+              endTitle.textContent = 'go Down Double, and Advance into the empty SPACE. from the silence you shall Answer, and Drop from thy airSPACE.';
+              endTitle.classList.remove('secret-flicker', 'text-4xl');
+              endTitle.classList.add('text-xl', 'sm:text-2xl', 'leading-relaxed');
+              endSubtitle.classList.add('hidden');
+              lobbyBtn.classList.add('hidden');
+              endAchievementsBtn.classList.add('hidden');
+              playEndSecretPulse();
+            }
+          } else {
+            state.endSecretTimer -= dt;
+            state.endSecretSoundTimer -= dt;
+            if (state.endSecretSoundTimer <= 0) {
+              state.endSecretSoundTimer = 0.65;
+              playEndSecretPulse();
+            }
+            if (state.endSecretTimer <= 0) {
+              resetEndIdleSecret();
+              endSubtitle.textContent = state.hardMode ? 'You conquered Hard Mode!' : 'tom spider? has been defeated.';
+              endAchievementsBtn.textContent = 'do it twice.';
+              state.secretEndingArmed = true;
+            }
+          }
+          return;
+        }
+
+        if (state.phase !== 'fight') return;
+        if (state.levelUpPending) return;
+
+        // Player A/D + Space jump
+        let moveDir = 0;
+        if (keys['a']) moveDir -= 1;
+        if (keys['d']) moveDir += 1;
+        player.vx = moveDir * 420;
+        if (moveDir !== 0) {
+          player.facing = moveDir;
+          player.walkCycle += dt * 12;
+        }
+        if (keys[' '] && !state.jumpHeld) {
+          if (player.onGround) {
+            player.vy = -665;
+            player.onGround = false;
+            state.jumpsUsed = 1;
+          } else if (state.doubleJumpEnabled && state.jumpsUsed < 2) {
+            player.vy = -620;
+            state.jumpsUsed = 2;
+          }
+        }
+        state.jumpHeld = Boolean(keys[' ']);
+        stepPlatformerBody(player, dt, true);
+
+        if (moveDir === 0 && player.onGround && !pointer.down && !keys['touchSpray']) {
+          state.stillTimer += dt;
+          if (state.stillTimer >= 60) unlockAchievement('are_you_here');
+        } else {
+          state.stillTimer = 0;
+        }
+
+        if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+        // Passive regen: 10s no damage -> 1 HP every 3s (disabled on Hard)
+        if (!state.hardMode) {
+          state.noDamageTimer += dt;
+          if (state.noDamageTimer >= 10) {
+            state.regenTickTimer += dt;
+            if (state.regenTickTimer >= 3 && player.hp < player.maxHp) {
+              state.regenTickTimer = 0;
+              player.hp = Math.min(player.maxHp, player.hp + 1);
+              syncHud();
+            }
+          }
+        }
+
+        // Aim & Spray (25 DPS baseline)
+        const worldMouseX = pointer.x + (state.camX - window.innerWidth / 2);
+        const worldMouseY = pointer.y + (state.camY - window.innerHeight / 2);
+        const pCenterX = player.x + player.w / 2;
+        const pCenterY = player.y + player.h * 0.45;
+        player.aimAngle = state.mobileMode
+          ? (player.facing > 0 ? 0 : Math.PI)
+          : Math.atan2(worldMouseY - pCenterY, worldMouseX - pCenterX);
+
+        player.sprayCooldown = Math.max(0, player.sprayCooldown - dt);
+        player.spraySoundCooldown = Math.max(0, player.spraySoundCooldown - dt);
+        if ((pointer.down || keys['touchSpray']) && player.sprayCooldown <= 0) {
+          const rateFactor = 1 + state.fireRateBonus * 0.25;
+          player.sprayCooldown = Math.max(0.02, 0.08 / rateFactor);
+          const baseDmg = (2.0 + state.bonusDamage) * state.damageMult * (state.freeCheatActive ? 100 : 1);
+          const dmg = state.cheatActive ? 200 : baseDmg;
+          const pellets = state.shotgunEnabled ? [-0.14, 0, 0.14] : [0];
+          const pelletMult = state.shotgunEnabled ? 0.75 : 1;
+          for (const offset of pellets) {
+            const ang = player.aimAngle + offset + (Math.random() - 0.5) * 0.08;
+            sprays.push({
+              x: pCenterX + Math.cos(ang) * 26,
+              y: pCenterY + Math.sin(ang) * 26,
+              vx: Math.cos(ang) * 980,
+              vy: Math.sin(ang) * 980,
+              radius: (state.cheatActive || state.freeCheatActive) ? 14 : 7,
+              damage: dmg * pelletMult,
+              life: 1.05
+            });
+          }
+          if (player.spraySoundCooldown <= 0) {
+            player.spraySoundCooldown = 0.14;
+            playSprayTick();
+          }
+        }
+
+        // Boss AI & attacks
+        if (!boss.enraged && ((state.hardMode && boss.hp <= 1000) || (state.diabolicalMode && boss.hp <= 5000))) {
+          boss.enraged = true;
+          rescheduleMusic();
+          syncHud();
+        }
+
+        if (boss.stunTimer > 0) {
+          boss.stunTimer = Math.max(0, boss.stunTimer - dt);
+          boss.vx = 0;
+        } else if (boss.leapState === 'none') {
+          boss.redWebTimer -= dt;
+          if (boss.redWebTimer <= 2.4 && !boss.redWebPending) {
+            boss.redWebPending = true;
+            boss.shakeTimer = 2.4;
+          }
+          if (boss.redWebPending) {
+            boss.shakeTimer -= dt;
+            if (boss.shakeTimer <= 0) fireRedWeb360();
+          }
+
+          boss.leapCooldown -= dt;
+          if (boss.leapCooldown <= 0 && !boss.redWebPending) {
+            startLeapAttack();
+            boss.leapCooldown = state.hardMode ? 13 : 17;
+          }
+
+          const dir = player.x + player.w / 2 > boss.x + boss.w / 2 ? 1 : -1;
+          const speed = (state.diabolicalMode ? 290 : (state.hardMode ? 225 : 175)) * (boss.enraged ? 1.25 : 1);
+          boss.vx = dir * speed;
+
+          boss.jumpTimer -= dt;
+          if (boss.jumpTimer <= 0 && boss.y + boss.h >= FLOOR_Y - 2) {
+            boss.vy = -560;
+            boss.jumpTimer = state.hardMode ? 3.2 : 4.6;
+          }
+
+          boss.volleyTimer -= dt;
+          if (boss.volleyTimer <= 0 && !boss.redWebPending) {
+            const ang = Math.atan2(pCenterY - (boss.y + 24), pCenterX - (boss.x + boss.w / 2));
+            for (const off of [-0.18, 0, 0.18]) {
+              webs.push({
+                x: boss.x + boss.w / 2,
+                y: boss.y + 24,
+                vx: Math.cos(ang + off) * 340,
+                vy: Math.sin(ang + off) * 340,
+                radius: 10,
+                damage: state.hardMode ? 18 : 13,
+                red: false,
+                life: 3.4
+              });
+            }
+            boss.volleyTimer = state.hardMode ? 1.7 : 2.3;
+          }
+        } else if (boss.leapState === 'up') {
+          boss.leapTimer -= dt;
+          if (boss.leapTimer <= 0) {
+            boss.leapState = 'markers';
+            boss.leapTimer = 1.35;
+          }
+        } else if (boss.leapState === 'markers') {
+          boss.leapTimer -= dt;
+          if (boss.leapTimer <= 0) {
+            const target = boss.leapMarkers[boss.leapLandingIdx] || { x: player.x };
+            boss.x = Math.max(40, Math.min(WORLD_W - boss.w - 40, target.x - boss.w / 2));
+            boss.y = FLOOR_Y - boss.h;
+            boss.vy = 0;
+            boss.leapState = 'none';
+            boss.leapMarkers = [];
+            state.shake = Math.max(state.shake, 16);
+            if (Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2)) < 110 && player.y + player.h > FLOOR_Y - 40) {
+              damagePlayer(state.hardMode ? 32 : 24);
+            }
+          }
+        }
+
+        if (boss.leapState === 'none') {
+          boss.vy += GRAVITY * dt;
+          boss.x += boss.vx * dt;
+          boss.y += boss.vy * dt;
+          if (boss.y + boss.h >= FLOOR_Y) {
+            boss.y = FLOOR_Y - boss.h;
+            boss.vy = 0;
+          }
+          if (boss.stunTimer <= 0 && player.x < boss.x + boss.w && player.x + player.w > boss.x && player.y < boss.y + boss.h && player.y + player.h > boss.y) {
+            damagePlayer(state.hardMode ? 22 : 16);
+          }
+        }
+
+        // Spiders
+        for (let i = spiders.length - 1; i >= 0; i--) {
+          const s = spiders[i];
+          const dir = player.x > s.x ? 1 : -1;
+          s.vx = dir * s.speed;
+          s.vy += GRAVITY * dt * 0.65;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          if (s.y + s.h >= FLOOR_Y) {
+            s.y = FLOOR_Y - s.h;
+            s.vy = -210;
+          }
+          s.contactCooldown = Math.max(0, s.contactCooldown - dt);
+          if (s.contactCooldown <= 0 && player.x < s.x + s.w && player.x + player.w > s.x && player.y < s.y + s.h && player.y + player.h > s.y) {
+            s.contactCooldown = 0.8;
+            damagePlayer(state.hardMode ? 14 : 9);
+          }
+          if (s.hp <= 0) {
+            if (s.dropsMedkit && !state.hardMode) {
+              medkitDrops.push({ x: s.x + s.w / 2, y: FLOOR_Y - 12 });
+            }
+            spiders.splice(i, 1);
+          }
+        }
+
+        // Nests
+        for (let i = nests.length - 1; i >= 0; i--) {
+          if (nests[i].hp <= 0) nests.splice(i, 1);
+        }
+
+        // Medkit pickups
+        for (let i = medkitDrops.length - 1; i >= 0; i--) {
+          const mk = medkitDrops[i];
+          if (Math.hypot(mk.x - (player.x + player.w / 2), mk.y - (player.y + player.h / 2)) < 42) {
+            player.medkits += 1;
+            medkitDrops.splice(i, 1);
+            syncHud();
+          }
+        }
+
+        // Special Gui achievements (67 HP, 67s no damage dealt/taken)
+        if (Math.ceil(boss.hp) === 67 && state.elapsed - state.lastDamageActionTime >= 0) {
+          state.specialGuiTimer += dt;
+          if (state.specialGuiTimer >= 67) {
+            unlockAchievement('special_gui');
+            if (state.hardMode) unlockAchievement('special_gui_hard');
+          }
+        } else {
+          state.specialGuiTimer = 0;
+        }
+
+        // Sprays
+        for (let i = sprays.length - 1; i >= 0; i--) {
+          const p = sprays[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) { sprays.splice(i, 1); continue; }
+
+          let hit = false;
+          if (boss.leapState === 'none' && p.x > boss.x && p.x < boss.x + boss.w && p.y > boss.y && p.y < boss.y + boss.h) {
+            const mult = boss.stunTimer > 0 ? 2 : 1;
+            const dmg = p.damage * mult;
+            boss.hp = Math.max(0, boss.hp - dmg);
+            grantExpFromDamage(dmg);
+            state.lastDamageActionTime = state.elapsed;
+            state.specialGuiTimer = 0;
+            if (boss.stunTimer > 0) {
+              boss.stunDamage += dmg;
+              if (boss.stunDamage >= 100) {
+                boss.stunTimer = 0;
+                spawnSpider(boss.x + boss.w / 2, boss.y + 20, { dropsMedkit: true });
+              }
+            }
+            hit = true;
+            syncHud();
+            if (boss.hp <= 0) { startVictory(); return; }
+          }
+          if (!hit) {
+            for (const s of spiders) {
+              if (p.x > s.x && p.x < s.x + s.w && p.y > s.y && p.y < s.y + s.h) {
+                s.hp -= p.damage * 2;
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (!hit) {
+            for (const n of nests) {
+              if (Math.hypot(p.x - n.x, p.y - n.y) < n.radius + p.radius) {
+                n.hp -= p.damage * 2;
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit) sprays.splice(i, 1);
+        }
+
+        // Webs
+        for (let i = webs.length - 1; i >= 0; i--) {
+          const w = webs[i];
+          w.x += w.vx * dt;
+          w.y += w.vy * dt;
+          w.life -= dt;
+          if (w.life <= 0) { webs.splice(i, 1); continue; }
+          if (Math.hypot(w.x - (player.x + player.w / 2), w.y - (player.y + player.h / 2)) < w.radius + 20) {
+            damagePlayer(w.damage);
+            webs.splice(i, 1);
+          }
+        }
+
+        // Camera
+        const targetX = player.x + player.w / 2 + (boss.x - player.x) * 0.14;
+        const targetY = Math.min(FLOOR_Y - 240, player.y - 120);
+        state.camX += (targetX - state.camX) * Math.min(1, dt * 8);
+        state.camY += (targetY - state.camY) * Math.min(1, dt * 7);
+        state.shake = Math.max(0, state.shake - dt * 30);
+      }
+
+      function drawRobloxPlayer() {
+        const swing = Math.sin(player.walkCycle) * 8;
+        const cx = player.x + player.w / 2;
+        ctx.save();
+        if (player.invuln > 0 && Math.floor(state.elapsed * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+
+        // Legs (bright green noob)
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(player.x + 3, player.y + 38, 13, 26 + swing * 0.35);
+        ctx.fillRect(player.x + 20, player.y + 38, 13, 26 - swing * 0.35);
+
+        // Torso (classic blue)
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(player.x + 2, player.y + 18, 32, 22);
+
+        // Head (yellow)
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(player.x + 6, player.y, 24, 18);
+
+        // Classic face
+        ctx.fillStyle = '#111827';
+        const eyeOff = player.facing > 0 ? 4 : -4;
+        ctx.fillRect(cx - 6 + eyeOff, player.y + 6, 3, 4);
+        ctx.fillRect(cx + 3 + eyeOff, player.y + 6, 3, 4);
+        ctx.beginPath();
+        ctx.arc(cx + eyeOff, player.y + 12, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Spray can
+        const gunX = cx + Math.cos(player.aimAngle) * 22;
+        const gunY = player.y + 28 + Math.sin(player.aimAngle) * 22;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(gunX - 7, gunY - 5, 14, 10);
+        ctx.restore();
+      }
+
+      function drawTomSpiderBoss() {
+        if (boss.leapState === 'up' || boss.leapState === 'markers') return;
+        const jx = boss.shakeTimer > 0 ? (Math.random() - 0.5) * 14 : 0;
+        const jy = boss.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+        const bx = boss.x + jx;
+        const by = boss.y + jy;
+        const cx = bx + boss.w / 2;
+        const cy = by + boss.h * 0.55;
+
+        ctx.save();
+        // Flesh abdomen
+        ctx.fillStyle = boss.enraged ? '#8c3b3b' : '#7b584d';
+        ctx.beginPath();
+        ctx.ellipse(cx + 42, cy + 4, 48, 30, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Articulated spider legs
+        ctx.strokeStyle = boss.stunTimer > 0 ? '#94a3b8' : (boss.enraged ? '#9f3a3a' : '#6c4b42');
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        const legOffsets = [-68, -42, -16, 16, 42, 68];
+        legOffsets.forEach((ox, idx) => {
+          const dir = idx < 3 ? -1 : 1;
+          const baseX = cx + ox * 0.6;
+          const baseY = cy - 4;
+          const kneeX = baseX + dir * 48;
+          const kneeY = baseY - 54 + Math.sin(state.elapsed * 7 + idx) * 6;
+          const footX = baseX + dir * 74;
+          const footY = FLOOR_Y;
+          ctx.beginPath();
+          ctx.moveTo(baseX, baseY);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY);
+          ctx.stroke();
+        });
+
+        // Head / Tom face recreation
+        ctx.fillStyle = '#d4a38c';
+        ctx.beginPath();
+        ctx.ellipse(cx - 26, cy - 10, 26, 31, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Messy dark hair
+        ctx.fillStyle = '#241c1a';
+        ctx.beginPath();
+        ctx.ellipse(cx - 26, cy - 34, 28, 13, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+
+        // Eyes & brows
+        ctx.fillStyle = '#181414';
+        ctx.beginPath();
+        ctx.arc(cx - 36, cy - 14, 4.2, 0, Math.PI * 2);
+        ctx.arc(cx - 14, cy - 14, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red "!" during red web shake
+        if (boss.redWebPending) {
+          ctx.fillStyle = '#ef4444';
+          ctx.font = '900 44px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('!', cx - 26, by - 26);
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.phase === 'cutscene' && !state.cutsceneRevealMap) {
+          ctx.fillStyle = '#050508';
+          ctx.fillRect(0, 0, w, h);
+          return;
+        }
+
+        const sx = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+        const sy = state.shake > 0 ? (Math.random() - 0.5) * state.shake : 0;
+        ctx.save();
+        ctx.translate(w / 2 - state.camX + sx, h / 2 - state.camY + sy);
+
+        // Lab background
+        ctx.fillStyle = '#121620';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= WORLD_W; x += 100) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR_Y); ctx.stroke();
+        }
+        // Lab tiles / floor
+        ctx.fillStyle = '#252b38';
+        ctx.fillRect(0, FLOOR_Y, WORLD_W, WORLD_H - FLOOR_Y);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(0, FLOOR_Y, WORLD_W, 4);
+
+        // Platforms
+        for (const p of PLATFORMS) {
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = '#64748b';
+          ctx.fillRect(p.x, p.y, p.w, 5);
+        }
+
+        // Leap markers
+        if (boss.leapState === 'markers') {
+          for (const m of boss.leapMarkers) {
+            ctx.strokeStyle = m.yellow ? '#facc15' : '#ef4444';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(m.x - 32, FLOOR_Y - 64, 64, 64);
+            ctx.fillStyle = m.yellow ? '#fde047' : '#fca5a5';
+            ctx.font = '900 30px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('!', m.x, FLOOR_Y - 76);
+          }
+        }
+
+        // Web nests
+        for (const n of nests) {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius, Math.PI, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Medkit drops
+        for (const mk of medkitDrops) {
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(mk.x - 12, mk.y - 12, 24, 24);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(mk.x - 3, mk.y - 8, 6, 16);
+          ctx.fillRect(mk.x - 8, mk.y - 3, 16, 6);
+        }
+
+        // Tiny spiders
+        for (const s of spiders) {
+          ctx.fillStyle = s.dropsMedkit ? '#f43f5e' : '#a855f7';
+          ctx.fillRect(s.x, s.y, s.w, s.h);
+        }
+
+        if (state.phase === 'fight' || state.phase === 'win_fade' || state.phase === 'lose') {
+          drawTomSpiderBoss();
+          drawRobloxPlayer();
+        }
+
+        // Spray particles
+        for (const p of sprays) {
+          ctx.fillStyle = state.cheatActive ? '#f472b6' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Web projectiles
+        for (const w of webs) {
+          ctx.strokeStyle = w.red ? '#ef4444' : '#e2e8f0';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Win confetti
+        if (state.phase === 'win') {
+          for (const c of confetti) {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
+            ctx.restore();
+          }
+        }
+      }
+
+      let lastNow = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      // --- Inputs ---
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (state.phase === 'win' && (k === 'a' || k === 'd' || e.key === ' ')) resetEndIdleSecret();
+        pushCheatKey(k);
+        if (state.phase === 'cutscene' && e.key === ' ') { e.preventDefault(); advanceCutscene(); }
+        if (state.phase === 'fight' && (k === 'q' || k === 'e')) useMedkit();
+      });
+      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+      canvas.addEventListener('pointermove', (e) => { pointer.x = e.clientX; pointer.y = e.clientY; });
+      canvas.addEventListener('pointerdown', (e) => {
+        pointer.x = e.clientX; pointer.y = e.clientY; pointer.down = true;
+        if (state.phase === 'cutscene') {
+          if (state.cutsceneIndex === state.cutsceneLockIndex && state.cutsceneLockTimer > 0) return;
+          advanceCutscene();
+        }
+      });
+      window.addEventListener('pointerup', () => { pointer.down = false; });
+
+      const bindHold = (el, keyName) => {
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; }, { passive: false });
+        el.addEventListener('touchend', () => { keys[keyName] = false; });
+      };
+      bindHold(touchLeft, 'a');
+      bindHold(touchRight, 'd');
+      bindHold(touchJump, ' ');
+      bindHold(touchSpray, 'touchSpray');
+      touchMedkit.addEventListener('click', useMedkit);
+
+      pickPcBtn.addEventListener('click', () => {
+        state.mobileMode = false;
+        pickPcBtn.classList.add('selected');
+        pickMobileBtn.classList.remove('selected');
+        pcKeybindBox.classList.remove('hidden');
+        pcHintBadge.textContent = 'A / D: Move · Space: Jump · Mouse / Click: Spray · Q / E: Medkit';
+      });
+      pickMobileBtn.addEventListener('click', () => {
+        state.mobileMode = true;
+        pickMobileBtn.classList.add('selected');
+        pickPcBtn.classList.remove('selected');
+        pcKeybindBox.classList.add('hidden');
+        pcHintBadge.textContent = 'Touch Controls Active';
+      });
+
+      modeNormalBtn.addEventListener('click', () => {
+        state.hardMode = false;
+        modeNormalBtn.classList.add('selected');
+        modeHardBtn.classList.remove('selected');
+      });
+      modeHardBtn.addEventListener('click', () => {
+        state.hardMode = true;
+        modeHardBtn.classList.add('selected');
+        modeNormalBtn.classList.remove('selected');
+      });
+
+      function startCutscene() {
+        state.diabolicalMode = false;
+        state.cutsceneCheatPressed = false;
+        state.secretEndingArmed = false;
+        state.secretTriggered = false;
+        state.cutsceneIndex = 0;
+        state.cutsceneLockIndex = Math.floor(Math.random() * CUTSCENE_LINES.length);
+        state.cutsceneLockTimer = 3;
+        state.cutsceneFlickerClock = 0;
+        state.phase = 'cutscene';
+        startOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+        setMusic(false);
+        showCutsceneLine();
+      }
+
+      proceedPcBtn.addEventListener('click', startCutscene);
+      startBtn.addEventListener('click', startCutscene);
+      lobbyBtn.addEventListener('click', returnToLobby);
+      skipCutsceneBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.cutsceneIndex === state.cutsceneLockIndex && state.cutsceneLockTimer > 0) return;
+        cutsceneBar.classList.add('hidden');
+        cutsceneText.classList.remove('secret-flicker');
+        skipCutsceneBtn.disabled = false;
+        skipCutsceneBtn.classList.remove('opacity-40');
+        beginFight(false);
+      });
+
+      achievementsBtn.addEventListener('click', () => { renderAchievements(); achievementsOverlay.classList.remove('hidden'); });
+      endAchievementsBtn.addEventListener('click', () => {
+        if (endAchievementsBtn.textContent === 'do it twice.' && state.phase === 'win') {
+          if (!state.secretTriggered) {
+            state.secretTriggered = true;
+            state.diabolicalFlickerTimer = 3.2;
+            endTitle.textContent = 'you loose!';
+            endTitle.classList.remove('text-xl', 'sm:text-2xl', 'leading-relaxed');
+            endTitle.classList.add('text-4xl', 'secret-flicker');
+            endSubtitle.classList.remove('hidden');
+            endSubtitle.textContent = 'Something broke...';
+            lobbyBtn.classList.add('hidden');
+            endAchievementsBtn.classList.add('hidden');
+          }
+          return;
+        }
+        renderAchievements();
+        achievementsOverlay.classList.remove('hidden');
+      });
+      closeAchievementsBtn.addEventListener('click', () => { achievementsOverlay.classList.add('hidden'); });
+
+      renderAchievements();
+    })();
+  </script>
+</body>
+</html>
