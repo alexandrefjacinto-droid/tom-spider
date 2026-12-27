@@ -513,7 +513,7 @@
       const touchSpray = document.getElementById('touchSpray');
       const touchMedkit = document.getElementById('touchMedkit');
 
-      // --- Storage & Global Persistence ---
+      // --- Storage & Supabase Persistence ---
       const ACH_KEY = 'tom_spider_platformer_ach_v1';
       const ACCOUNTS_KEY = 'tom_spider_accounts_shared';
       const SESSION_KEY = 'tom_spider_current_user_shared';
@@ -521,8 +521,9 @@
       const LEGACY_ACCOUNTS_KEYS = ['tom_spider_accounts_v1'];
       const LEGACY_SESSION_KEYS = ['tom_spider_current_user_v1'];
       const GLOBAL_NS = 'alexandrefjacinto-droid_github_io_tom_spider_v1';
-      const GLOBAL_RECORD_ID_KEY = 'tom_spider_global_record_id';
-      const GLOBAL_API_BASE = 'https://api.restful-api.dev/objects';
+      const SUPABASE_URL = 'https://jtsioiwybqmgxzdyqpm.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_H0x8sxiMBRkZ9j92mKqQJw_xgdrhTKC';
+      const SUPABASE_TABLE = 'tom_spider_state';
       const ACH_DEFS = [
         { id: 'gg', name: 'GG!', stars: 1, desc: 'beat the game' },
         { id: 'newbie', name: 'newbie', stars: 2, desc: 'die to the little spider (that spawns after the red webs attack)' },
@@ -646,58 +647,38 @@
         return Array.from(map.values()).sort((x, y) => (y.damage - x.damage) || (y.level - x.level)).slice(0, 50);
       }
 
-      async function pushGlobalBundle() {
-        const bundle = {
-          ns: GLOBAL_NS,
-          updatedAt: Date.now(),
-          accounts: globalAccountsCache,
-          leaderboard: globalLeaderboardCache
+      function supabaseHeaders(prefer = '') {
+        const headers = {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`
         };
-        const payload = JSON.stringify(bundle);
-        const bucketUrl = window.TOM_SPIDER_CLOUD_URL || localStorage.getItem('tom_spider_cloud_url') || '';
+        if (prefer) headers['Prefer'] = prefer;
+        return headers;
+      }
+
+      async function pushGlobalBundle() {
+        const row = {
+          id: GLOBAL_NS,
+          data: {
+            accounts: globalAccountsCache,
+            leaderboard: globalLeaderboardCache
+          },
+          updated_at: new Date().toISOString()
+        };
         try {
-          if (bucketUrl) {
-            await fetch(bucketUrl, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: payload
-            });
-            return true;
-          }
-
-          let recordId = localStorage.getItem(GLOBAL_RECORD_ID_KEY) || '';
-          const body = JSON.stringify({
-            name: GLOBAL_NS,
-            data: {
-              updatedAt: bundle.updatedAt,
-              accounts: bundle.accounts,
-              leaderboard: bundle.leaderboard
+          const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?on_conflict=id`,
+            {
+              method: 'POST',
+              headers: supabaseHeaders('resolution=merge-duplicates,return=minimal'),
+              body: JSON.stringify(row)
             }
-          });
-
-          if (recordId) {
-            const putRes = await fetch(`${GLOBAL_API_BASE}/${encodeURIComponent(recordId)}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body
-            });
-            if (putRes.ok) return true;
-          }
-
-          const postRes = await fetch(GLOBAL_API_BASE, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body
-          });
-          if (!postRes.ok) return false;
-          const created = await postRes.json();
-          if (created && created.id) {
-            recordId = String(created.id);
-            localStorage.setItem(GLOBAL_RECORD_ID_KEY, recordId);
-            return true;
-          }
-        } catch (_) {}
-        return false;
+          );
+          return res.ok;
+        } catch (_) {
+          return false;
+        }
       }
 
       function saveAccounts(accounts) {
@@ -718,87 +699,26 @@
         globalAccountsCache = { ...localAccounts };
         globalLeaderboardCache = [...localLb];
 
-        const bucketUrl = window.TOM_SPIDER_CLOUD_URL || localStorage.getItem('tom_spider_cloud_url') || '';
         try {
-          if (bucketUrl) {
-            const res = await fetch(bucketUrl, { cache: 'no-store' });
-            if (!res.ok) return false;
-            const parsed = await res.json();
-            if (parsed && typeof parsed === 'object') {
-              globalAccountsCache = mergeAccounts(localAccounts, parsed.accounts || {});
-              globalLeaderboardCache = mergeLeaderboards(localLb, parsed.leaderboard || []);
-              try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(globalAccountsCache)); } catch (_) {}
-              try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(globalLeaderboardCache)); } catch (_) {}
-              return true;
-            }
-            return false;
-          }
-
-          const res = await fetch(GLOBAL_API_BASE, { cache: 'no-store' });
+          const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}?id=eq.${encodeURIComponent(GLOBAL_NS)}&select=data`;
+          const res = await fetch(url, {
+            cache: 'no-store',
+            headers: supabaseHeaders()
+          });
           if (!res.ok) return false;
-          const items = await res.json();
-          if (!Array.isArray(items)) return false;
-
-          const matching = items
-            .filter((item) => item && item.name === GLOBAL_NS && item.data && typeof item.data === 'object')
-            .sort((a, b) => Number(b.data.updatedAt || 0) - Number(a.data.updatedAt || 0));
-
-          if (!matching.length) return false;
-
-          const latest = matching[0];
-          if (latest.id) {
-            localStorage.setItem(GLOBAL_RECORD_ID_KEY, String(latest.id));
-          }
-
-          const remoteAccounts = latest.data.accounts || {};
-          const remoteLeaderboard = latest.data.leaderboard || [];
-          globalAccountsCache = mergeAccounts(localAccounts, remoteAccounts);
-          globalLeaderboardCache = mergeLeaderboards(localLb, remoteLeaderboard);
-          try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(globalAccountsCache)); } catch (_) {}
-          try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(globalLeaderboardCache)); } catch (_) {}
-          return true;
-        } catch (_) {}
-        return false;
-      }
-
-      function saveAccounts(accounts) {
-        globalAccountsCache = { ...accounts };
-        try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch (_) {}
-        void pushGlobalBundle();
-      }
-
-      function saveLeaderboard(list) {
-        globalLeaderboardCache = [...list];
-        try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list)); } catch (_) {}
-        void pushGlobalBundle();
-      }
-
-      async function fetchGlobalBundle() {
-        const localAccounts = loadAccounts();
-        const localLb = loadLeaderboard();
-        globalAccountsCache = { ...localAccounts };
-        globalLeaderboardCache = [...localLb];
-
-        const bucketUrl = window.TOM_SPIDER_CLOUD_URL || localStorage.getItem('tom_spider_cloud_url') || '';
-        try {
-          const url = bucketUrl || `https://keyvalue.immanuel.co/api/KeyVal/GetValue/${encodeURIComponent(GLOBAL_NS + '_bundle')}`;
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) return;
-          let parsed = null;
-          if (bucketUrl) {
-            parsed = await res.json();
-          } else {
-            const txt = await res.text();
-            const cleaned = txt && txt.startsWith('"') ? JSON.parse(txt) : txt;
-            if (cleaned) parsed = JSON.parse(cleaned);
-          }
+          const rows = await res.json();
+          if (!Array.isArray(rows) || !rows.length) return true;
+          const parsed = rows[0] && rows[0].data;
           if (parsed && typeof parsed === 'object') {
             globalAccountsCache = mergeAccounts(localAccounts, parsed.accounts || {});
             globalLeaderboardCache = mergeLeaderboards(localLb, parsed.leaderboard || []);
             try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(globalAccountsCache)); } catch (_) {}
             try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(globalLeaderboardCache)); } catch (_) {}
           }
-        } catch (_) {}
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
 
       function saveUnlocked() {
